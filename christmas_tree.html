@@ -130,15 +130,13 @@
       width: 100%;
       height: 100%;
       transform-style: preserve-3d;
-      animation: treeSpin 36s linear infinite;
+      will-change: transform;
     }
 
     .tree-rotator.paused {
       animation-play-state: paused;
     }
 
-    @keyframes treeSpin {
-      0%   { transform: rotateY(0deg); }
       50%  { transform: rotateY(14deg); }
       100% { transform: rotateY(0deg); }
     }
@@ -167,20 +165,17 @@
       border-radius: 10px;
       padding: 4px;
       background: linear-gradient(145deg, #f8d377, #9e7325);
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+      transform-style: preserve-3d;
       transform: translate(-50%, -50%);
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+      transition: box-shadow 0.25s ease;
       cursor: pointer;
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
       overflow: hidden;
     }
 
     .art-card:hover,
     .art-card.featured {
-      transform: translate(-50%, -50%) scale(1.65);
-      z-index: 30;
-      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.75), 0 0 0 2px var(--gold);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.8), 0 0 0 2px var(--gold);
     }
 
     .art-card img {
@@ -310,31 +305,26 @@
       return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     }
 
-    // 建構金字塔聖誕樹座標（共 8 層、28 張畫作卡片）
+    // 建構 3D 錐體聖誕樹卡片並啟用連續環繞旋轉
     const rows = [1, 2, 3, 4, 5, 6, 7];
     const treeCardsEl = document.getElementById("treeCards");
+    const cardMeta = [];
     let cardIdx = 0;
 
     rows.forEach((count, rowIdx) => {
-      const y = 115 + rowIdx * 74;
-      const spacing = 94;
-      const startX = 380 - ((count - 1) * spacing) / 2;
+      const y = 122 + rowIdx * 72;
+      const coneRadius = 24 + rowIdx * 36;
+      const size = rowIdx < 2 ? 66 : (rowIdx < 5 ? 76 : 84);
 
       for (let i = 0; i < count; i++) {
-        const jitterX = ((cardIdx * 17) % 13) - 6;
-        const jitterY = ((cardIdx * 11) % 9) - 4;
-        const x = startX + i * spacing + jitterX;
-        const size = rowIdx < 2 ? 68 : (rowIdx < 5 ? 78 : 86);
-
+        const baseAngle = (i / count) * Math.PI * 2 + rowIdx * 0.55;
         const card = document.createElement("div");
         card.className = "art-card";
-        card.style.left = `${x}px`;
-        card.style.top = `${y + jitterY}px`;
         card.style.setProperty("--card-size", `${size}px`);
 
         const img = document.createElement("img");
-        const src = ARTWORKS[cardIdx % Math.max(1, ARTWORKS.length)] || fallbackSvg(cardIdx);
-        img.src = src;
+        const imgSrc = ARTWORKS[cardIdx % Math.max(1, ARTWORKS.length)] || fallbackSvg(cardIdx);
+        img.src = imgSrc;
         img.alt = `畫作 ${cardIdx + 1}`;
         img.loading = "lazy";
         img.onerror = () => {
@@ -347,9 +337,40 @@
           card.classList.toggle("featured");
         });
         treeCardsEl.appendChild(card);
+
+        cardMeta.push({ el: card, y, coneRadius, baseAngle });
         cardIdx++;
       }
     });
+
+    let spinAngle = 0;
+    let lastTs = performance.now();
+    let spinning = true;
+
+    function renderTree3D(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      if (spinning) spinAngle += dt * 0.52; // 連續環繞速度
+
+      for (const item of cardMeta) {
+        const theta = item.baseAngle + spinAngle;
+        const x = 380 + Math.sin(theta) * item.coneRadius;
+        const depth = Math.cos(theta); // -1 (背面) ~ +1 (正面)
+        const perspectiveScale = 0.72 + (depth + 1) * 0.22;
+        const featuredBoost = item.el.classList.contains("featured") ? 1.55 : 1;
+        const opacity = 0.42 + (depth + 1) * 0.29;
+        const zIndex = item.el.classList.contains("featured") ? 90 : Math.round((depth + 1) * 30) + 5;
+
+        item.el.style.left = `${x.toFixed(1)}px`;
+        item.el.style.top = `${item.y}px`;
+        item.el.style.zIndex = String(zIndex);
+        item.el.style.opacity = String(Math.min(1, opacity).toFixed(2));
+        item.el.style.transform = `translate(-50%, -50%) scale(${(perspectiveScale * featuredBoost).toFixed(3)})`;
+      }
+
+      requestAnimationFrame(renderTree3D);
+    }
+    requestAnimationFrame(renderTree3D);
 
     // RWD 等比縮放聖誕樹
     function fitTree() {
@@ -367,7 +388,6 @@
     // 控制列互動
     const rotator = document.getElementById("treeRotator");
     const spinBtn = document.getElementById("toggleSpin");
-    let spinning = true;
     spinBtn.addEventListener("click", () => {
       spinning = !spinning;
       rotator.classList.toggle("paused", !spinning);
