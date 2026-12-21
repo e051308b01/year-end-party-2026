@@ -5474,5 +5474,32 @@ function runComputerDraw() {
   });
 })();
 </script>
+<script id="ac-led-section-pad-fix">
+(() => {
+  function fixHeroParentPadding() {
+    const heroes = document.querySelectorAll(".tree-hero-stage, .ac-hero-dark-box");
+    heroes.forEach((hero) => {
+      const sec = hero.closest("section") || hero.parentElement;
+      if (sec && sec !== document.body && sec.tagName !== "MAIN") {
+        sec.style.setProperty("padding-top", "0px", "important");
+        sec.style.setProperty("margin-top", "0px", "important");
+      }
+      hero.style.setProperty("padding-top", "0px", "important");
+      hero.style.setProperty("margin-top", "0px", "important");
+      hero.style.setProperty("border-top", "none", "important");
+    });
+  }
+
+  fixHeroParentPadding();
+  window.addEventListener("load", () => setTimeout(fixHeroParentPadding, 200));
+  window.addEventListener("resize", fixHeroParentPadding);
+  new MutationObserver(() => requestAnimationFrame(fixHeroParentPadding)).observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["style", "class"]
+  });
+})();
+</script>
 </body>
 </html>
