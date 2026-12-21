@@ -345,6 +345,33 @@
   .flip-back .num { font-size: 34px; line-height: 1.05; }
   .flip-card.is-dim { opacity: 0.45; }
 </style>
+
+<style id="ac-marquee-cover-style">
+  .marquee-box {
+    position: relative;
+    transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.36s ease;
+    z-index: 5;
+  }
+  .marquee-box.is-covering {
+    transform: translateY(-76px) scale(1.015);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    z-index: 30;
+  }
+  .marquee-box.is-covering .marquee-track-wrap {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .marquee-track-wrap {
+    transition: opacity 0.28s ease;
+  }
+  .board.is-dimmed-by-marquee {
+    opacity: 0.28;
+    filter: blur(1px);
+    transition: opacity 0.28s ease, filter 0.28s ease;
+  }
+</style>
+
 </head>
 <body>
   <div id="errBanner"></div>
@@ -505,6 +532,8 @@
         if (state.watchdogTimer) { clearTimeout(state.watchdogTimer); state.watchdogTimer = null; }
       }
       function unlockDrawing(msg = "就緒｜可連續抽號") {
+        el.modeSubArea?.querySelector(".marquee-box")?.classList.remove("is-covering");
+        el.boardGrid?.classList.remove("is-dimmed-by-marquee");
         clearTimers();
         state.isDrawing = false;
         el.startBtn.disabled = false;
@@ -748,7 +777,14 @@
             el.wheelCol.textContent = colTag(picked[0]);
             el.wheelCenterNum.textContent = String(picked[0]);
           }
-          if (state.mode === "marquee") renderMarqueeTrack(picked, false, true);
+          if (state.mode === "marquee") {
+            renderMarqueeTrack(picked, false, true);
+            const mBox = el.modeSubArea.querySelector(".marquee-box");
+            if (mBox) mBox.classList.remove("is-covering");
+            if (el.boardGrid) el.boardGrid.classList.remove("is-dimmed-by-marquee");
+          } else {
+            if (el.boardGrid) el.boardGrid.classList.remove("is-dimmed-by-marquee");
+          }
           if (state.recordMode === "auto") {
             commitNums(picked);
             unlockDrawing("本輪已完成｜可繼續下一輪");
@@ -800,6 +836,9 @@
           }, 95);
         } else if (state.mode === "marquee") {
           renderMarqueeTrack([], true, false);
+          const mBox = el.modeSubArea.querySelector(".marquee-box");
+          if (mBox) mBox.classList.add("is-covering");
+          if (el.boardGrid) el.boardGrid.classList.add("is-dimmed-by-marquee");
           let step = 0;
           const total = 22;
           state.activeTimer = setInterval(() => {
