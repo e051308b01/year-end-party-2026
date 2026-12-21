@@ -70,17 +70,6 @@
     }
 
     /* 上方洗牌舞台 */
-    .shuffle-stage {
-      display: none;
-      position: relative;
-      height: 224px;
-      background: radial-gradient(circle at 50% 35%, #2b3f66, #0f1724 78%);
-      border-radius: 18px;
-      padding: 18px 24px;
-      border: 2px solid #f59e0b;
-      box-shadow: 0 12px 30px rgba(15, 23, 36, 0.25);
-    }
-    .shuffle-stage.is-active { display: block; }
     .shuffle-caption {
       position: relative; z-index: 5;
       color: #fde68a; font-size: 18px; font-weight: 800; letter-spacing: 0.04em;
@@ -221,13 +210,6 @@
       </div>
     </section>
 
-    <section class="shuffle-stage" id="shuffleStage" aria-live="polite">
-      <div class="shuffle-caption">
-        <span id="shuffleStatus">人選小卡混合旋轉中...</span>
-        <span id="shuffleTarget"></span>
-      </div>
-    </section>
-
     <section class="grid" id="teamsGrid"></section>
   </main>
 
@@ -326,10 +308,7 @@
       }
 
       const grid = document.getElementById("teamsGrid");
-      const stage = document.getElementById("shuffleStage");
       const flyLayer = document.getElementById("flyLayer");
-      const statusEl = document.getElementById("shuffleStatus");
-      const targetEl = document.getElementById("shuffleTarget");
       const reshuffleBtn = document.getElementById("reshuffleBtn");
       const revealAllBtn = document.getElementById("revealAllBtn");
       const hideAllBtn = document.getElementById("hideAllBtn");
@@ -403,14 +382,11 @@
         const allPeople = teams.flatMap(t => t.members.map((m, idx) => ({ ...m, teamId: t.id, slotIdx: idx })));
         const targetNames = teams.filter(t => targetSet.has(t.id)).map(t => `${t.id}・${t.name}`);
 
-        stage.classList.add("is-active");
-        statusEl.textContent = `第 ${roundCount} 輪｜混合旋轉中...`;
-        targetEl.textContent = targetNames.join("、");
         flyLayer.innerHTML = "";
 
-        const stageRect = stage.getBoundingClientRect();
-        const originX = stageRect.left + stageRect.width / 2;
-        const originY = stageRect.top + stageRect.height * 0.58;
+        const gridRect = grid.getBoundingClientRect();
+        const originX = window.innerWidth / 2;
+        const originY = Math.max(150, gridRect.top - 40);
 
         const teamRects = {};
         grid.querySelectorAll(".team-card").forEach(el => {
@@ -431,7 +407,7 @@
           div.style.top = `${originY}px`;
           flyLayer.appendChild(div);
 
-          const mixX = (Math.random() - 0.5) * Math.min(stageRect.width * 0.82, 920);
+          const mixX = (Math.random() - 0.5) * Math.min(window.innerWidth * 0.72, 920);
           const mixY = (Math.random() - 0.5) * 100;
           const rot1 = (Math.random() > 0.5 ? 1 : -1) * (220 + Math.floor(Math.random() * 260));
 
@@ -464,7 +440,6 @@
         });
 
         setTimeout(() => {
-          statusEl.textContent = "繽紛飛散落入對應組別！";
           render(teamIds);
         }, 760);
 
@@ -474,7 +449,6 @@
         }, 1620);
 
         setTimeout(() => {
-          stage.classList.remove("is-active");
           flyLayer.innerHTML = "";
           isAnimating = false;
           reshuffleBtn.disabled = false;
