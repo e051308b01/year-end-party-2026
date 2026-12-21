@@ -21,17 +21,18 @@
       background: var(--bg);
       color: var(--ink);
       min-height: 100vh;
+      overflow-x: hidden;
     }
     header {
-      position: sticky; top: 0; z-index: 30;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 12px 20px; background: var(--card); border-bottom: 1px solid var(--line);
+      position: sticky; top: 0; z-index: 40;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+      padding: 14px 24px; background: var(--card); border-bottom: 1px solid var(--line);
     }
-    .brand { font-weight: 700; font-size: 17px; }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .brand { font-weight: 800; font-size: 21px; letter-spacing: 0.02em; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
     .btn, a.btn {
       appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--ink);
-      padding: 8px 13px; border-radius: 8px; font-size: 14px; font-weight: 600;
+      padding: 10px 16px; border-radius: 10px; font-size: 16px; font-weight: 700;
       text-decoration: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
     }
     .btn:hover:not(:disabled), a.btn:hover { border-color: var(--accent); background: #f5e6cf; }
@@ -39,139 +40,144 @@
     .btn.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
     .btn.gold { background: var(--accent); color: #fff; border-color: var(--accent); }
 
-    main { max-width: 1240px; margin: 18px auto 48px; padding: 0 16px; display: grid; gap: 16px; }
+    main { max-width: 1440px; margin: 22px auto 64px; padding: 0 22px; display: grid; gap: 22px; }
     .panel {
-      background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px;
-      box-shadow: 0 4px 18px rgba(35, 32, 28, 0.04);
+      background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 22px;
+      box-shadow: 0 6px 20px rgba(35, 32, 28, 0.05);
     }
-    .lookup-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between; }
-    .lookup-input-wrap { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .lookup-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; justify-content: space-between; }
+    .lookup-input-wrap { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     input[type="text"] {
-      border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; font-size: 15px; width: 240px; background: #fff;
+      border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; font-size: 17px; width: 280px; background: #fff;
     }
     .lookup-result {
-      padding: 8px 14px; border-radius: 10px; background: #f5efe3; border: 1px solid var(--line);
-      font-size: 15px; font-weight: 600; min-height: 40px; display: flex; align-items: center;
+      padding: 10px 18px; border-radius: 12px; background: #f5efe3; border: 1px solid var(--line);
+      font-size: 17px; font-weight: 700; min-height: 46px; display: flex; align-items: center;
     }
 
-    /* 混合 → 旋轉 → 散開 動畫舞台 */
+    /* 上方洗牌舞台 */
     .shuffle-stage {
       display: none;
       position: relative;
-      min-height: 196px;
+      height: 220px;
       background: radial-gradient(circle at 50% 35%, #263b5c, #0f1724 78%);
-      border-radius: 14px;
-      padding: 16px;
-      overflow: hidden;
-      border: 1px solid #334155;
+      border-radius: 18px;
+      padding: 18px 24px;
+      border: 2px solid #334155;
+      box-shadow: 0 12px 30px rgba(15, 23, 36, 0.25);
     }
     .shuffle-stage.is-active { display: block; }
     .shuffle-caption {
       position: relative; z-index: 5;
-      color: #fde68a; font-size: 14px; font-weight: 700; letter-spacing: 0.04em;
-      margin-bottom: 10px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+      color: #fde68a; font-size: 18px; font-weight: 800; letter-spacing: 0.04em;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
     }
-    .shuffle-stage.is-active .mini-card {
-      position: absolute;
-      left: 50%; top: 58%;
-      width: 96px; height: 52px;
-      margin-left: -48px; margin-top: -26px;
-      border-radius: 10px;
+
+    /* 全畫面飛行層（讓小卡真正飛到下方各組卡片上） */
+    #flyLayer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 100;
+    }
+    .fly-card {
+      position: fixed;
+      width: 120px;
+      height: 66px;
+      margin-left: -60px;
+      margin-top: -33px;
+      border-radius: 12px;
       background: linear-gradient(145deg, #fffbeb, #fde68a);
       color: #1f2937;
       border: 2px solid #f59e0b;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      font-weight: 800; font-size: 14px;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 18px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
       transform-style: preserve-3d;
-      animation: cardMixSpin var(--dur, 1.1s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      will-change: transform, opacity;
     }
-    .shuffle-stage.is-active .mini-card small { font-size: 10px; color: #92400e; }
-    .shuffle-stage.is-active .mini-card.is-match {
+    .fly-card small { font-size: 12px; color: #92400e; font-weight: 700; }
+    .fly-card.is-match {
       background: linear-gradient(145deg, #fef08a, #f59e0b);
       border-color: #ffffff;
-      z-index: 6;
-    }
-    @keyframes cardMixSpin {
-      0% {
-        transform: translate(calc(var(--sx, 0) * 1px), calc(var(--sy, 0) * 1px)) rotate(0deg) rotateY(0deg) scale(0.9);
-        opacity: 0.85;
-      }
-      45% {
-        transform: translate(calc(var(--mx, 0) * 1px), calc(var(--my, 0) * 1px)) rotate(calc(var(--rot, 180) * 1deg)) rotateY(360deg) scale(1.08);
-        opacity: 1;
-      }
-      100% {
-        transform: translate(calc(var(--tx, 0) * 1px), calc(var(--ty, 0) * 1px)) rotate(0deg) rotateY(720deg) scale(1);
-        opacity: var(--end-op, 1);
-      }
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.7), 0 12px 28px rgba(0, 0, 0, 0.35);
+      z-index: 105;
     }
 
+    /* 下方 6 組大卡片 */
     .grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
+      gap: 22px;
     }
-    @media (max-width: 900px) { .grid { grid-template-columns: repeat(2, 1fr); } }
-    @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+    @media (max-width: 1024px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 680px) { .grid { grid-template-columns: 1fr; } }
 
     .team-card {
       background: var(--card);
-      border: 2px solid var(--line);
-      border-radius: 16px;
-      padding: 16px;
+      border: 3px solid var(--line);
+      border-radius: 20px;
+      padding: 22px;
       display: grid;
-      gap: 12px;
+      gap: 16px;
       cursor: pointer;
       transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
-      box-shadow: 0 6px 16px rgba(35, 32, 28, 0.05);
+      box-shadow: 0 8px 22px rgba(35, 32, 28, 0.06);
     }
-    .team-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(35, 32, 28, 0.09); }
+    .team-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(35, 32, 28, 0.11); }
     .team-card.is-revealed { border-color: var(--team-color, var(--accent)); }
-    .team-card.is-target-pulse { box-shadow: 0 0 0 3px var(--team-color, var(--accent)), 0 14px 28px rgba(0,0,0,0.16); }
-    .team-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .team-title { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; }
-    .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--team-color, #999); }
-    .badge {
-      font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
-      background: #efe7d8; color: var(--muted);
+    .team-card.is-target-pulse {
+      border-color: var(--team-color, var(--accent));
+      box-shadow: 0 0 0 4px var(--team-color, var(--accent)), 0 18px 34px rgba(0,0,0,0.18);
     }
-    .members { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .team-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .team-title { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 800; }
+    .dot { width: 18px; height: 18px; border-radius: 50%; background: var(--team-color, #999); flex-shrink: 0; }
+    .badge {
+      font-size: 15px; font-weight: 800; padding: 5px 12px; border-radius: 999px;
+      background: #efe7d8; color: var(--muted); white-space: nowrap;
+    }
+    .members { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
     .member-chip {
-      padding: 9px 10px;
-      border-radius: 10px;
+      padding: 13px 14px;
+      border-radius: 12px;
       background: #faf6ee;
-      border: 1px solid var(--line);
-      font-size: 14px;
-      font-weight: 600;
+      border: 1.5px solid var(--line);
+      font-size: 18px;
+      font-weight: 800;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 4px;
-      animation: chipScatterIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+      gap: 6px;
+      animation: chipLandIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
-    @keyframes chipScatterIn {
-      from { transform: scale(0.72) rotateY(140deg); opacity: 0; }
+    @keyframes chipLandIn {
+      from { transform: scale(0.75) rotateY(120deg); opacity: 0; }
       to   { transform: scale(1) rotateY(0deg); opacity: 1; }
     }
-    .member-chip small { font-size: 11px; color: var(--muted); font-weight: 500; }
+    .member-chip small { font-size: 13px; color: var(--muted); font-weight: 600; white-space: nowrap; }
     .member-chip.is-hidden {
       background: linear-gradient(135deg, #273b5c, #172336);
       border-color: #334155;
       color: #fde68a;
       justify-content: center;
-      letter-spacing: 0.16em;
+      letter-spacing: 0.2em;
+      font-size: 19px;
       animation: none;
     }
     .member-chip.is-new { border-color: #f59e0b; background: #fffbeb; }
-    .card-foot { font-size: 12px; color: var(--muted); text-align: right; }
+    .card-foot { font-size: 14px; color: var(--muted); text-align: right; font-weight: 600; }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">115年歲末感恩派對｜預先分組現場揭曉（35 人）</div>
     <div class="actions">
-      <button class="btn gold" id="revealAllBtn" type="button">全部混合散開揭曉</button>
+      <button class="btn gold" id="revealAllBtn" type="button">全部混合飛散揭曉</button>
       <button class="btn" id="hideAllBtn" type="button">全部蓋牌</button>
       <button class="btn" id="exportCsvBtn" type="button">匯出 CSV</button>
       <a class="btn" href="./bingo_draw.html" target="_blank" rel="noopener noreferrer">Bingo 選號台</a>
@@ -186,20 +192,21 @@
           <input type="text" id="lookupInput" placeholder="輸入姓名查詢組別（如 Catherine、懿玟）" />
           <button class="btn primary" id="lookupBtn" type="button">查詢</button>
         </div>
-        <div class="lookup-result" id="lookupResult">點擊任一組卡片即可觸發「混合 → 旋轉 → 散開」揭曉</div>
+        <div class="lookup-result" id="lookupResult">點擊任一組卡片，上方卡牌洗牌後將飛散至該組卡片揭曉</div>
       </div>
     </section>
 
     <section class="shuffle-stage" id="shuffleStage" aria-live="polite">
       <div class="shuffle-caption">
-        <span id="shuffleStatus">人選小卡混合中...</span>
+        <span id="shuffleStatus">人選小卡混合旋轉中...</span>
         <span id="shuffleTarget"></span>
       </div>
-      <div id="shuffleCardsLayer"></div>
     </section>
 
     <section class="grid" id="teamsGrid"></section>
   </main>
+
+  <div id="flyLayer"></div>
 
   <script>
     (() => {
@@ -271,13 +278,15 @@
         }
       ];
 
-      const ALL_PEOPLE = TEAMS.flatMap(t => t.members.map(m => ({ ...m, teamId: t.id, teamName: t.name })));
+      const ALL_PEOPLE = TEAMS.flatMap(t => t.members.map((m, idx) => ({
+        ...m, teamId: t.id, teamName: t.name, slotIdx: idx
+      })));
       const revealed = new Set();
       let isAnimating = false;
 
       const grid = document.getElementById("teamsGrid");
       const stage = document.getElementById("shuffleStage");
-      const layer = document.getElementById("shuffleCardsLayer");
+      const flyLayer = document.getElementById("flyLayer");
       const statusEl = document.getElementById("shuffleStatus");
       const targetEl = document.getElementById("shuffleTarget");
       const revealAllBtn = document.getElementById("revealAllBtn");
@@ -285,21 +294,22 @@
       const lookupInput = document.getElementById("lookupInput");
       const lookupResult = document.getElementById("lookupResult");
 
-      function render(pulseTeamId = null) {
+      function render(pulseTeamIds = []) {
+        const pulseSet = new Set(pulseTeamIds);
         grid.innerHTML = TEAMS.map(t => {
           const isOpen = revealed.has(t.id);
           const chips = t.members.map((m, idx) => {
             if (!isOpen) return `<div class="member-chip is-hidden">???</div>`;
-            return `<div class="member-chip ${m.isNew ? "is-new" : ""}" style="animation-delay:${idx * 55}ms"><span>${m.name}</span><small>${m.dept}${m.isNew ? "・新" : ""}</small></div>`;
+            return `<div class="member-chip ${m.isNew ? "is-new" : ""}" style="animation-delay:${idx * 60}ms"><span>${m.name}</span><small>${m.dept}${m.isNew ? "・新" : ""}</small></div>`;
           }).join("");
           return `
-            <article class="team-card ${isOpen ? "is-revealed" : ""} ${pulseTeamId === t.id ? "is-target-pulse" : ""}" style="--team-color:${t.color}" data-team="${t.id}">
+            <article class="team-card ${isOpen ? "is-revealed" : ""} ${pulseSet.has(t.id) ? "is-target-pulse" : ""}" style="--team-color:${t.color}" data-team="${t.id}">
               <div class="team-head">
                 <div class="team-title"><span class="dot"></span>${t.id}・${t.name}</div>
                 <span class="badge">${t.members.length} 人</span>
               </div>
               <div class="members">${chips}</div>
-              <div class="card-foot">${isOpen ? "已揭曉（再點一次可蓋牌）" : "點擊觸發混合旋轉散開揭曉"}</div>
+              <div class="card-foot">${isOpen ? "已揭曉（再點一次可蓋牌）" : "點擊洗牌並飛入本組卡片"}</div>
             </article>
           `;
         }).join("");
@@ -312,13 +322,13 @@
               revealed.delete(id);
               render();
             } else {
-              playMixSpinScatter([id]);
+              playShuffleAndFly([id]);
             }
           });
         });
       }
 
-      function playMixSpinScatter(teamIds) {
+      function playShuffleAndFly(teamIds) {
         if (isAnimating || !teamIds.length) return;
         isAnimating = true;
         revealAllBtn.disabled = true;
@@ -327,46 +337,85 @@
         const targetSet = new Set(teamIds);
         const targetNames = TEAMS.filter(t => targetSet.has(t.id)).map(t => `${t.id}・${t.name}`);
         stage.classList.add("is-active");
-        statusEl.textContent = "步驟 1/3 混合洗牌 → 步驟 2/3 旋轉翻面 → 步驟 3/3 散開歸位";
+        statusEl.textContent = "步驟 1/2：上方卡牌混合旋轉洗牌...";
         targetEl.textContent = targetNames.join("、");
+        flyLayer.innerHTML = "";
 
+        // 取得上方舞台中心座標（viewport）
+        const stageRect = stage.getBoundingClientRect();
+        const originX = stageRect.left + stageRect.width / 2;
+        const originY = stageRect.top + stageRect.height * 0.58;
+
+        // 取得各組卡片在畫面上的目標座標
+        const teamRects = {};
+        grid.querySelectorAll(".team-card").forEach(el => {
+          teamRects[el.dataset.team] = el.getBoundingClientRect();
+        });
+
+        // 建立飛行小卡並執行「洗牌旋轉 → 飛散至各組卡片」
         const shuffled = [...ALL_PEOPLE].sort(() => Math.random() - 0.5);
-        layer.innerHTML = shuffled.map((p, i) => {
+        const cards = shuffled.map((p, i) => {
           const isMatch = targetSet.has(p.teamId);
-          const sx = ((i % 7) - 3) * 85;
-          const sy = (Math.floor(i / 7) - 2) * 28;
-          const mx = (Math.random() - 0.5) * 420;
-          const my = (Math.random() - 0.5) * 90;
-          const tx = isMatch ? ((i % 6) - 2.5) * 145 : (Math.random() - 0.5) * 560;
-          const ty = isMatch ? 12 : (Math.random() - 0.5) * 110;
-          const rot = (Math.random() > 0.5 ? 1 : -1) * (180 + Math.floor(Math.random() * 220));
-          const dur = (0.95 + (i % 5) * 0.1).toFixed(2) + "s";
-          return `
-            <div class="mini-card ${isMatch ? "is-match" : ""}" style="
-              --sx:${sx}; --sy:${sy}; --mx:${mx}; --my:${my};
-              --tx:${tx}; --ty:${ty}; --rot:${rot}; --dur:${dur};
-              --end-op:${isMatch ? 1 : 0.18};
-            ">
-              <small>${p.dept}</small>
-              <span>${p.name}</span>
-            </div>
-          `;
-        }).join("");
+          const div = document.createElement("div");
+          div.className = "fly-card" + (isMatch ? " is-match" : "");
+          div.innerHTML = `<small>${p.dept}</small><span>${p.name}</span>`;
+          div.style.left = `${originX}px`;
+          div.style.top = `${originY}px`;
+          flyLayer.appendChild(div);
+
+          // 階段 1：在上方舞台內混合、旋轉
+          const mixX = (Math.random() - 0.5) * Math.min(stageRect.width * 0.78, 860);
+          const mixY = (Math.random() - 0.5) * 90;
+          const rot1 = (Math.random() > 0.5 ? 1 : -1) * (160 + Math.floor(Math.random() * 200));
+
+          // 階段 2：飛散至對應組別卡片上
+          const tRect = teamRects[p.teamId];
+          let dx = 0, dy = 0, endOp = 0;
+          if (tRect && isMatch) {
+            const col = p.slotIdx % 2;
+            const row = Math.floor(p.slotIdx / 2);
+            const targetX = tRect.left + tRect.width * (col === 0 ? 0.30 : 0.70);
+            const targetY = tRect.top + 100 + row * 56;
+            dx = targetX - originX;
+            dy = targetY - originY;
+            endOp = 1;
+          } else {
+            dx = (Math.random() - 0.5) * window.innerWidth * 0.7;
+            dy = 120 + Math.random() * 140;
+            endOp = 0;
+          }
+
+          const anim = div.animate([
+            { transform: `translate(0px, 0px) rotate(0deg) rotateY(0deg) scale(0.85)`, opacity: 0.9, offset: 0 },
+            { transform: `translate(${mixX}px, ${mixY}px) rotate(${rot1}deg) rotateY(360deg) scale(1.06)`, opacity: 1, offset: 0.48 },
+            { transform: `translate(${dx}px, ${dy}px) rotate(0deg) rotateY(720deg) scale(1)`, opacity: endOp, offset: 1 }
+          ], {
+            duration: 1550 + (i % 6) * 55,
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+            fill: "forwards"
+          });
+
+          return anim;
+        });
+
+        setTimeout(() => {
+          statusEl.textContent = "步驟 2/2：飛散落入對應組別卡片！";
+          render(teamIds);
+        }, 760);
 
         setTimeout(() => {
           teamIds.forEach(id => revealed.add(id));
-          render(teamIds.length === 1 ? teamIds[0] : null);
-          statusEl.textContent = "已完成散開歸位！";
-        }, 1250);
+          render(teamIds);
+        }, 1620);
 
         setTimeout(() => {
           stage.classList.remove("is-active");
-          layer.innerHTML = "";
+          flyLayer.innerHTML = "";
           isAnimating = false;
           revealAllBtn.disabled = false;
           hideAllBtn.disabled = false;
           render();
-        }, 1750);
+        }, 2150);
       }
 
       function doLookup() {
@@ -386,13 +435,13 @@
           return;
         }
         lookupResult.innerHTML = hits.map(h =>
-          `<span style="color:${h.team.color};margin-right:10px;">● ${h.member.name} → ${h.team.id}・${h.team.name}</span>`
+          `<span style="color:${h.team.color};margin-right:12px;">● ${h.member.name} → ${h.team.id}・${h.team.name}</span>`
         ).join("");
       }
 
       revealAllBtn.addEventListener("click", () => {
         const unrevealed = TEAMS.filter(t => !revealed.has(t.id)).map(t => t.id);
-        playMixSpinScatter(unrevealed.length ? unrevealed : TEAMS.map(t => t.id));
+        playShuffleAndFly(unrevealed.length ? unrevealed : TEAMS.map(t => t.id));
       });
       hideAllBtn.addEventListener("click", () => {
         if (isAnimating) return;
