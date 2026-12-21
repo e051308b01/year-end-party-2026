@@ -15,7 +15,6 @@
       --accent-soft: #f5e6cf;
       --navy: #172336;
       --navy-2: #243754;
-      --ok: #2d6a4f;
       --danger: #a4322b;
     }
     * { box-sizing: border-box; }
@@ -25,6 +24,14 @@
       background: var(--bg);
       color: var(--ink);
       min-height: 100vh;
+    }
+    #errBanner {
+      display: none;
+      background: #7f1d1d;
+      color: #fef2f2;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
     }
     header {
       position: sticky;
@@ -39,7 +46,7 @@
       background: var(--card);
       border-bottom: 1px solid var(--line);
     }
-    .brand { font-weight: 700; font-size: 17px; letter-spacing: 0.02em; }
+    .brand { font-weight: 700; font-size: 17px; }
     .nav-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .btn, a.btn {
       appearance: none;
@@ -55,7 +62,6 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
     }
     .btn:hover:not(:disabled), a.btn:hover { border-color: var(--accent); background: var(--accent-soft); }
     .btn.is-active { background: var(--accent); color: #fff; border-color: var(--accent); }
@@ -72,13 +78,7 @@
       padding: 16px 18px;
       box-shadow: 0 4px 18px rgba(35, 32, 28, 0.04);
     }
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
     .group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     label.inline { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
     input[type="number"], input[type="text"], select {
@@ -103,9 +103,11 @@
       gap: 24px;
       align-items: center;
     }
+    .stage.is-no-wheel { grid-template-columns: 1fr; }
     @media (max-width: 820px) { .stage { grid-template-columns: 1fr; justify-items: center; } }
 
     .wheel-wrap { position: relative; width: 270px; height: 270px; display: grid; place-items: center; }
+    .wheel-wrap.is-hidden { display: none; }
     .pointer {
       position: absolute;
       top: -8px;
@@ -116,15 +118,18 @@
       border-right: 12px solid transparent;
       border-top: 24px solid #f59e0b;
       z-index: 3;
-      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.45));
     }
     .wheel {
       width: 100%; height: 100%;
       border-radius: 50%;
       border: 6px solid #e5b567;
       transition: transform 1.4s cubic-bezier(0.18, 0.88, 0.25, 1);
-      position: relative;
-      overflow: hidden;
+      background: conic-gradient(
+        #d97706 0deg 30deg, #1d4ed8 30deg 60deg, #0f766e 60deg 90deg,
+        #7c3aed 90deg 120deg, #be123c 120deg 150deg, #b45309 150deg 180deg,
+        #d97706 180deg 210deg, #1d4ed8 210deg 240deg, #0f766e 240deg 270deg,
+        #7c3aed 270deg 300deg, #be123c 300deg 330deg, #b45309 330deg 360deg
+      );
     }
     .wheel-center {
       position: absolute;
@@ -135,7 +140,7 @@
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       z-index: 2;
     }
-    .wheel-center small { font-size: 11px; color: #fbbf24; letter-spacing: 0.08em; }
+    .wheel-center small { font-size: 11px; color: #fbbf24; }
     .wheel-center strong { font-size: 26px; line-height: 1.05; }
 
     .result-box { display: flex; flex-direction: column; gap: 12px; width: 100%; }
@@ -148,40 +153,55 @@
       color: #1f2937;
       border: 2px solid #f59e0b;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
     }
     .ball .col { font-size: 13px; font-weight: 800; color: #b45309; }
     .ball .num { font-size: 30px; font-weight: 800; line-height: 1.05; }
 
+    .marquee-box {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      border-radius: 12px;
+      padding: 12px;
+      display: grid;
+      gap: 10px;
+    }
     .marquee-strip { display: flex; flex-wrap: wrap; gap: 10px; }
     .slot-ball {
       width: 72px; height: 72px; border-radius: 14px;
       background: #1e293b; border: 1px solid #475569;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
     }
+    .marquee-track-wrap { overflow: hidden; width: 100%; border-radius: 10px; background: #0b1220; padding: 10px 0; }
+    .marquee-track { display: flex; gap: 8px; width: max-content; animation: bingoTrackScroll 5.5s linear infinite; }
+    .marquee-track.is-fast { animation-duration: 0.85s; }
+    .marquee-track.is-stopped { animation-play-state: paused; }
+    @keyframes bingoTrackScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .marquee-chip {
+      min-width: 54px; height: 54px; border-radius: 10px;
+      background: #1e293b; border: 1px solid #475569; color: #f8fafc;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-weight: 700; flex-shrink: 0;
+    }
+    .marquee-chip small { font-size: 10px; color: #fbbf24; }
+    .marquee-chip span { font-size: 18px; }
+
     .flip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 10px; width: 100%; }
     .flip-card {
       height: 82px; border-radius: 12px; border: 1px solid #64748b;
       background: #1e293b; color: #f8fafc; font-weight: 700;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      cursor: pointer;
     }
     .flip-card.is-picked { background: #fef3c7; color: #111827; border-color: #f59e0b; }
 
-    .board {
-      display: grid;
-      grid-template-columns: repeat(15, 1fr);
-      gap: 6px;
-    }
+    .board { display: grid; grid-template-columns: repeat(15, 1fr); gap: 6px; }
     @media (max-width: 720px) { .board { grid-template-columns: repeat(5, 1fr); } }
     .cell {
-      padding: 8px 4px;
-      text-align: center;
-      border-radius: 8px;
-      border: 1px solid var(--line);
-      background: #faf6ee;
-      font-size: 13px;
-      font-weight: 600;
+      padding: 8px 4px; text-align: center; border-radius: 8px;
+      border: 1px solid var(--line); background: #faf6ee; font-size: 13px; font-weight: 600;
     }
     .cell.is-used { background: var(--navy); color: #fff; border-color: var(--navy); }
     .cell.is-latest { background: #f59e0b; color: #111827; border-color: #d97706; }
@@ -190,58 +210,10 @@
     th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; }
     th { color: var(--muted); font-weight: 600; }
     .status-note { font-size: 13px; color: var(--muted); }
-  
-    .stage.is-no-wheel { grid-template-columns: 1fr; }
-    .wheel-wrap.is-hidden { display: none; }
-    .marquee-box {
-      width: 100%;
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      border-radius: 12px;
-      padding: 12px;
-      display: grid;
-      gap: 10px;
-    }
-    .marquee-track-wrap {
-      overflow: hidden;
-      width: 100%;
-      border-radius: 10px;
-      background: #0b1220;
-      padding: 10px 0;
-      position: relative;
-    }
-    .marquee-track {
-      display: flex;
-      gap: 8px;
-      width: max-content;
-      animation: bingoTrackScroll 5.5s linear infinite;
-    }
-    .marquee-track.is-fast { animation-duration: 0.9s; }
-    .marquee-track.is-stopped { animation-play-state: paused; }
-    @keyframes bingoTrackScroll {
-      0% { transform: translateX(0); }
-      100% { transform: translateX(-50%); }
-    }
-    .marquee-chip {
-      min-width: 54px;
-      height: 54px;
-      border-radius: 10px;
-      background: #1e293b;
-      border: 1px solid #475569;
-      color: #f8fafc;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      flex-shrink: 0;
-    }
-    .marquee-chip small { font-size: 10px; color: #fbbf24; line-height: 1; }
-    .marquee-chip span { font-size: 18px; line-height: 1.15; }
-
   </style>
 </head>
 <body>
+  <div id="errBanner"></div>
   <header>
     <div class="brand">115年歲末感恩派對｜獨立 Bingo 選號台</div>
     <div class="nav-actions">
@@ -262,9 +234,7 @@
           <button class="btn" data-mode="manual" type="button">人工指定</button>
         </div>
         <div class="group">
-          <label class="inline">一次選幾組
-            <input type="number" id="drawCountInput" min="1" max="10" value="1" />
-          </label>
+          <label class="inline">一次選幾組 <input type="number" id="drawCountInput" min="1" max="10" value="1" /></label>
           <label class="inline">紀錄方式
             <select id="recordModeSelect">
               <option value="auto" selected>自動紀錄</option>
@@ -276,8 +246,8 @@
         </div>
       </div>
 
-      <div class="stage">
-        <div class="wheel-wrap">
+      <div class="stage" id="stageEl">
+        <div class="wheel-wrap" id="wheelWrapEl">
           <div class="pointer"></div>
           <div class="wheel" id="wheelEl"></div>
           <div class="wheel-center">
@@ -319,11 +289,7 @@
       </div>
       <table>
         <thead>
-          <tr>
-            <th style="width:90px;">序號</th>
-            <th>開出號碼</th>
-            <th style="width:220px;">時間</th>
-          </tr>
+          <tr><th style="width:90px;">序號</th><th>開出號碼</th><th style="width:220px;">時間</th></tr>
         </thead>
         <tbody id="historyBody"></tbody>
       </table>
@@ -331,30 +297,36 @@
   </main>
 
   <script>
+    window.addEventListener("error", (ev) => {
+      const b = document.getElementById("errBanner");
+      if (b) { b.style.display = "block"; b.textContent = "腳本錯誤：" + (ev.message || "未知錯誤"); }
+    });
+
     (() => {
-      const STORAGE_KEY = "ac_bingo_standalone_v1_history";
+      const STORAGE_KEY = "ac_bingo_standalone_v2_history";
       const state = {
         mode: "wheel",
         count: 1,
         recordMode: "auto",
-        history: [], // [{ seq, nums: [int], time }]
+        history: [],
         pendingNums: [],
         wheelDeg: 0,
         isDrawing: false,
         activeTimer: null,
-        watchdogTimer: null,
-        flipDeck: []
+        watchdogTimer: null
       };
 
       const el = {
+        stage: document.getElementById("stageEl"),
+        wheelWrap: document.getElementById("wheelWrapEl"),
+        wheel: document.getElementById("wheelEl"),
+        wheelCol: document.getElementById("wheelCol"),
+        wheelCenterNum: document.getElementById("wheelCenterNum"),
         startBtn: document.getElementById("startDrawBtn"),
         forceUnlockBtn: document.getElementById("forceUnlockBtn"),
         commitPendingBtn: document.getElementById("commitPendingBtn"),
         drawCountInput: document.getElementById("drawCountInput"),
         recordModeSelect: document.getElementById("recordModeSelect"),
-        wheelEl: document.getElementById("wheelEl"),
-        wheelCol: document.getElementById("wheelCol"),
-        wheelCenterNum: document.getElementById("wheelCenterNum"),
         resultBalls: document.getElementById("resultBalls"),
         modeSubArea: document.getElementById("modeSubArea"),
         statusText: document.getElementById("statusText"),
@@ -371,19 +343,13 @@
         fullscreenBtn: document.getElementById("fullscreenBtn")
       };
 
-      function colLetter(n) {
-        if (n <= 15) return "B";
-        if (n <= 30) return "I";
-        if (n <= 45) return "N";
-        if (n <= 60) return "G";
-        return "O";
-      }
-      function fmtNum(n) { return `${colLetter(n)}-${String(n).padStart(2, "0")}`; }
-      function nowStr() {
-        const d = new Date();
-        const p = (x) => String(x).padStart(2, "0");
+      const colTag = (n) => n <= 15 ? "B" : n <= 30 ? "I" : n <= 45 ? "N" : n <= 60 ? "G" : "O";
+      const fmtNum = (n) => `${colTag(n)}-${String(n).padStart(2, "0")}`;
+      const nowStr = () => {
+        const d = new Date(), p = (x) => String(x).padStart(2, "0");
         return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
-      }
+      };
+
       function usedSet() {
         const s = new Set();
         state.history.forEach(h => h.nums.forEach(n => s.add(n)));
@@ -394,96 +360,19 @@
       }
       function loadHistory() {
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed)) state.history = parsed;
-          }
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+          if (Array.isArray(parsed)) state.history = parsed;
         } catch (_) {}
       }
-
       function clearTimers() {
         if (state.activeTimer) { clearInterval(state.activeTimer); state.activeTimer = null; }
         if (state.watchdogTimer) { clearTimeout(state.watchdogTimer); state.watchdogTimer = null; }
       }
-
-      function unlockDrawing(reason = "就緒｜可連續抽號") {
+      function unlockDrawing(msg = "就緒｜可連續抽號") {
         clearTimers();
         state.isDrawing = false;
         el.startBtn.disabled = false;
-        el.statusText.textContent = reason;
-      }
-
-      function paintWheelGradient() {
-        const palette = ["#d97706", "#1d4ed8", "#0f766e", "#7c3aed", "#be123c", "#b45309"];
-        const step = 360 / 12;
-        const stops = [];
-        for (let i = 0; i < 12; i++) {
-          stops.push(`${palette[i % palette.length]} ${(i * step).toFixed(1)}deg ${((i + 1) * step).toFixed(1)}deg`);
-        }
-        el.wheelEl.style.background = `conic-gradient(${stops.join(", ")})`;
-      }
-
-      const stageEl = document.querySelector(".stage");
-      const wheelWrapEl = document.querySelector(".wheel-wrap");
-
-      function colTag(n) {
-        if (n <= 15) return "B";
-        if (n <= 30) return "I";
-        if (n <= 45) return "N";
-        if (n <= 60) return "G";
-        return "O";
-      }
-
-      function syncModeLayout() {
-        const isWheel = state.mode === "wheel";
-        wheelWrapEl?.classList.toggle("is-hidden", !isWheel);
-        stageEl?.classList.toggle("is-no-wheel", !isWheel);
-
-        if (state.mode === "marquee") {
-          renderMarqueeIdle();
-        } else if (state.mode !== "flip") {
-          el.modeSubArea.innerHTML = "";
-        }
-      }
-
-      function renderMarqueeIdle(picked = [], fast = false, stopped = false) {
-        const used = usedSet();
-        const pool = [];
-        for (let i = 1; i <= 75; i++) if (!used.has(i)) pool.push(i);
-        const loopNums = (pool.length ? pool : Array.from({ length: 75 }, (_, i) => i + 1));
-        const doubled = [...loopNums, ...loopNums];
-        const slots = Array.from({ length: state.count }, (_, idx) => {
-          const val = picked[idx];
-          return `
-            <div class="slot-ball" data-slot="${idx}">
-              <span style="font-size:11px;color:#fbbf24;">${val ? colTag(val) : "BINGO"}</span>
-              <strong style="font-size:22px;">${val ?? "--"}</strong>
-            </div>
-          `;
-        }).join("");
-
-        el.modeSubArea.innerHTML = `
-          <div class="marquee-box">
-            <div class="marquee-strip">${slots}</div>
-            <div class="marquee-track-wrap">
-              <div class="marquee-track ${fast ? "is-fast" : ""} ${stopped ? "is-stopped" : ""}">
-                ${doubled.map(n => `<div class="marquee-chip"><small>${colTag(n)}</small><span>${n}</span></div>`).join("")}
-              </div>
-            </div>
-          </div>
-        `;
-      }
-
-      const stageEl = document.querySelector(".stage");
-      const wheelWrapEl = document.querySelector(".wheel-wrap");
-
-      function colTag(n) {
-        if (n <= 15) return "B";
-        if (n <= 30) return "I";
-        if (n <= 45) return "N";
-        if (n <= 60) return "G";
-        return "O";
+        el.statusText.textContent = msg;
       }
 
       function renderMarqueeTrack(picked = [], fast = false, stopped = false) {
@@ -494,7 +383,7 @@
         const loop = [...base, ...base];
         const slots = Array.from({ length: state.count }, (_, idx) => {
           const v = picked[idx];
-          return `<div class="slot-ball" data-slot="${idx}"><span style="font-size:11px;color:#fbbf24;">${v ? colTag(v) : "BINGO"}</span><strong style="font-size:22px;">${v ?? "--"}</strong></div>`;
+          return `<div class="slot-ball"><span style="font-size:11px;color:#fbbf24;">${v ? colTag(v) : "BINGO"}</span><strong style="font-size:22px;">${v ?? "--"}</strong></div>`;
         }).join("");
         el.modeSubArea.innerHTML = `
           <div class="marquee-box">
@@ -510,21 +399,15 @@
 
       function applyModeVisibility() {
         const isWheel = state.mode === "wheel";
-        if (wheelWrapEl) wheelWrapEl.style.display = isWheel ? "" : "none";
-        if (stageEl) stageEl.style.gridTemplateColumns = isWheel ? "" : "1fr";
-        if (state.mode === "marquee") {
-          renderMarqueeTrack([], false, false);
-        } else if (state.mode !== "flip") {
-          el.modeSubArea.innerHTML = "";
-        }
+        el.wheelWrap.classList.toggle("is-hidden", !isWheel);
+        el.stage.classList.toggle("is-no-wheel", !isWheel);
+        if (state.mode === "marquee") renderMarqueeTrack([], false, false);
+        else if (state.mode !== "flip") el.modeSubArea.innerHTML = "";
       }
 
       function renderBalls(nums) {
         el.resultBalls.innerHTML = (nums || []).map(n => `
-          <div class="ball">
-            <span class="col">${colLetter(n)}</span>
-            <span class="num">${n}</span>
-          </div>
+          <div class="ball"><span class="col">${colTag(n)}</span><span class="num">${n}</span></div>
         `).join("") || `<span class="status-note" style="color:#cbd5e1;">點擊「開始選號」啟動抽號</span>`;
       }
 
@@ -533,10 +416,10 @@
         const latest = new Set(state.history.length ? state.history[state.history.length - 1].nums : []);
         const frag = document.createDocumentFragment();
         for (let n = 1; n <= 75; n++) {
-          const div = document.createElement("div");
-          div.className = "cell" + (used.has(n) ? " is-used" : "") + (latest.has(n) ? " is-latest" : "");
-          div.textContent = n;
-          frag.appendChild(div);
+          const d = document.createElement("div");
+          d.className = "cell" + (used.has(n) ? " is-used" : "") + (latest.has(n) ? " is-latest" : "");
+          d.textContent = n;
+          frag.appendChild(d);
         }
         el.boardGrid.replaceChildren(frag);
         el.progressText.textContent = `已開出 ${used.size} / 75（剩餘 ${75 - used.size}）`;
@@ -544,11 +427,7 @@
 
       function renderHistory() {
         const rows = [...state.history].reverse().map(h => `
-          <tr>
-            <td>#${h.seq}</td>
-            <td>${h.nums.map(n => `${fmtNum(n)} (${n})`).join("、")}</td>
-            <td>${h.time}</td>
-          </tr>
+          <tr><td>#${h.seq}</td><td>${h.nums.map(n => `${fmtNum(n)} (${n})`).join("、")}</td><td>${h.time}</td></tr>
         `).join("");
         el.historyBody.innerHTML = rows || `<tr><td colspan="3" class="status-note">尚無紀錄</td></tr>`;
         if (state.history.length) {
@@ -584,14 +463,11 @@
       function finishRound(picked) {
         try {
           renderBalls(picked);
-          const first = picked[0];
-          if (first) {
-            el.wheelCol.textContent = colLetter(first);
-            el.wheelCenterNum.textContent = String(first);
+          if (picked[0]) {
+            el.wheelCol.textContent = colTag(picked[0]);
+            el.wheelCenterNum.textContent = String(picked[0]);
           }
-          if (state.mode === "marquee") {
-            renderMarqueeTrack(picked, false, true);
-          }
+          if (state.mode === "marquee") renderMarqueeTrack(picked, false, true);
           if (state.recordMode === "auto") {
             commitNums(picked);
             unlockDrawing("本輪已完成｜可繼續下一輪");
@@ -601,51 +477,44 @@
             unlockDrawing(`已抽出 ${picked.length} 組，請按「寫入待確認號碼」`);
           }
         } catch (err) {
-          console.error(err);
-          unlockDrawing("收尾發生例外，已自動解鎖");
+          unlockDrawing("收尾例外，已自動解鎖");
         }
       }
 
       function runDraw() {
         if (state.isDrawing) return;
         const picked = pickFromPool(state.count);
-        if (!picked.length) {
-          alert("75 個號碼已全數開出！");
-          return;
-        }
+        if (!picked.length) return alert("75 個號碼已全數開出！");
         state.isDrawing = true;
         el.startBtn.disabled = true;
         el.statusText.textContent = "抽號進行中...";
         clearTimers();
-
-        state.watchdogTimer = setTimeout(() => {
-          finishRound(picked);
-        }, 6500);
+        state.watchdogTimer = setTimeout(() => finishRound(picked), 6500);
 
         if (state.mode === "wheel") {
           state.wheelDeg += 360 * 4 + Math.floor(Math.random() * 360);
-          el.wheelEl.style.transform = `rotate(${state.wheelDeg}deg)`;
+          el.wheel.style.transform = `rotate(${state.wheelDeg}deg)`;
           let tick = 0;
           state.activeTimer = setInterval(() => {
             tick++;
-            const temp = tick >= 14 ? picked[0] : (Math.floor(Math.random() * 75) + 1);
-            el.wheelCol.textContent = colLetter(temp);
-            el.wheelCenterNum.textContent = String(temp);
+            const v = tick >= 14 ? picked[0] : (Math.floor(Math.random() * 75) + 1);
+            el.wheelCol.textContent = colTag(v);
+            el.wheelCenterNum.textContent = String(v);
             if (tick >= 15) finishRound(picked);
           }, 95);
         } else if (state.mode === "marquee") {
           renderMarqueeTrack([], true, false);
           let step = 0;
-          const totalSteps = 22;
+          const total = 22;
           state.activeTimer = setInterval(() => {
             step++;
             const slots = el.modeSubArea.querySelectorAll(".slot-ball");
             slots.forEach((slot, idx) => {
-              const lockAt = totalSteps - (picked.length - idx) * 2;
+              const lockAt = total - (picked.length - idx) * 2;
               const v = step >= lockAt ? picked[idx] : (Math.floor(Math.random() * 75) + 1);
               slot.innerHTML = `<span style="font-size:11px;color:#fbbf24;">${colTag(v)}</span><strong style="font-size:22px;">${v}</strong>`;
             });
-            if (step >= totalSteps) finishRound(picked);
+            if (step >= total) finishRound(picked);
           }, 80);
         } else if (state.mode === "flip") {
           const used = usedSet();
@@ -655,24 +524,19 @@
             if (!used.has(r) && !deck.includes(r)) deck.push(r);
           }
           deck.sort(() => Math.random() - 0.5);
-          el.modeSubArea.innerHTML = `<div class="flip-grid">${deck.map(n => {
-            const isTarget = picked.includes(n);
-            return `<div class="flip-card ${isTarget ? "is-picked" : ""}">${isTarget ? `${colLetter(n)}-${n}` : "AC"}</div>`;
-          }).join("")}</div>`;
+          el.modeSubArea.innerHTML = `<div class="flip-grid">${deck.map(n => `<div class="flip-card ${picked.includes(n) ? "is-picked" : ""}">${picked.includes(n) ? fmtNum(n) : "AC"}</div>`).join("")}</div>`;
           finishRound(picked);
         } else {
           finishRound(picked);
         }
       }
 
-      // 事件綁定
       document.getElementById("modeGroup").addEventListener("click", (e) => {
         const btn = e.target.closest("button[data-mode]");
         if (!btn) return;
         state.mode = btn.dataset.mode;
         document.querySelectorAll("#modeGroup button").forEach(b => b.classList.toggle("is-active", b === btn));
         el.manualInputGroup.style.display = state.mode === "manual" ? "flex" : "none";
-        syncModeLayout();
         applyModeVisibility();
         unlockDrawing("已切換模式｜可繼續抽號");
       });
@@ -681,23 +545,17 @@
         const v = Math.min(10, Math.max(1, parseInt(el.drawCountInput.value, 10) || 1));
         state.count = v;
         el.drawCountInput.value = String(v);
-        if (state.mode === "marquee") renderMarqueeIdle([], false, state.isDrawing ? false : true);
+        if (state.mode === "marquee") renderMarqueeTrack([], false, !state.isDrawing);
       });
-
-      el.recordModeSelect.addEventListener("change", () => {
-        state.recordMode = el.recordModeSelect.value;
-      });
-
+      el.recordModeSelect.addEventListener("change", () => { state.recordMode = el.recordModeSelect.value; });
       el.startBtn.addEventListener("click", runDraw);
       el.forceUnlockBtn.addEventListener("click", () => unlockDrawing("已手動強制解鎖"));
-
       el.commitPendingBtn.addEventListener("click", () => {
         commitNums(state.pendingNums);
         state.pendingNums = [];
         el.commitPendingBtn.style.display = "none";
         unlockDrawing("已寫入紀錄｜可繼續下一輪");
       });
-
       el.applyManualBtn.addEventListener("click", () => {
         const nums = el.manualNumsInput.value.split(/[\s,、]+/).map(x => parseInt(x, 10)).filter(n => !Number.isNaN(n));
         if (!nums.length) return;
@@ -705,26 +563,21 @@
         renderBalls(nums);
         el.manualNumsInput.value = "";
       });
-
       el.undoBtn.addEventListener("click", () => {
         if (!state.history.length) return;
         state.history.pop();
         saveHistory();
         renderBoard();
         renderHistory();
-        if (state.mode === "marquee") renderMarqueeIdle();
+        if (state.mode === "marquee") renderMarqueeTrack();
       });
-
       el.exportCsvBtn.addEventListener("click", () => {
         const rows = ["seq,numbers,time", ...state.history.map(h => `${h.seq},"${h.nums.join(" ")}","${h.time}"`)];
-        const blob = new Blob(["﻿" + rows.join("
-")], { type: "text/csv;charset=utf-8;" });
         const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
+        a.href = URL.createObjectURL(new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" }));
         a.download = "bingo_history.csv";
         a.click();
       });
-
       el.resetAllBtn.addEventListener("click", () => {
         if (!confirm("確定要清空所有已開出紀錄嗎？")) return;
         state.history = [];
@@ -734,21 +587,19 @@
         renderBalls([]);
         renderBoard();
         renderHistory();
-        syncModeLayout();
+        applyModeVisibility();
         unlockDrawing("已清空紀錄");
       });
-
       el.fullscreenBtn.addEventListener("click", () => {
         if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
         else document.exitFullscreen?.().catch(() => {});
       });
 
-      // 初始化
-      paintWheelGradient();
       loadHistory();
       renderBalls(state.history.length ? state.history[state.history.length - 1].nums : []);
       renderBoard();
       renderHistory();
+      applyModeVisibility();
     })();
   </script>
 </body>
