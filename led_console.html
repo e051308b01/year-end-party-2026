@@ -4995,5 +4995,60 @@ function runComputerDraw() {
 
 
 
+<script id="ac-v4-stabilizer">
+(function() {
+  const START_ID = "acBingoStartDrawBtn";
+  const COUNT_ID = "acBingoDrawCount";
+
+  function placeMemoryBesideHero() {
+    const mem = document.querySelector(".nav-memory-link");
+    if (!mem) return;
+    mem.href = "./memory_game.html";
+    mem.target = "_blank";
+    mem.rel = "noopener noreferrer";
+
+    const tabs = Array.from(document.querySelectorAll("button, a"));
+    const hero = tabs.find((el) => (el.textContent || "").trim() === "主視覺看板");
+    if (hero && hero.parentElement && (mem.parentElement !== hero.parentElement || mem.previousElementSibling !== hero)) {
+      hero.insertAdjacentElement("afterend", mem);
+    }
+  }
+
+  function reviveStartBtnIfStuck() {
+    const btn = document.getElementById(START_ID);
+    if (!btn) return;
+    const isLocked = btn.disabled || btn.getAttribute("aria-disabled") === "true" || getComputedStyle(btn).pointerEvents === "none";
+    if (!isLocked) {
+      delete btn.dataset.acLockSince;
+      return;
+    }
+    if (!btn.dataset.acLockSince) {
+      btn.dataset.acLockSince = String(Date.now());
+      return;
+    }
+    if (Date.now() - Number(btn.dataset.acLockSince) < 3500) return;
+
+    // 繞過閉包內卡死的 spinning 旗標：重建按鈕並重新接回 runComputerDraw
+    const fresh = btn.cloneNode(true);
+    fresh.disabled = false;
+    fresh.removeAttribute("disabled");
+    fresh.removeAttribute("aria-disabled");
+    fresh.style.pointerEvents = "auto";
+    fresh.style.opacity = "1";
+    delete fresh.dataset.acLockSince;
+    fresh.addEventListener("click", () => {
+      try { if (typeof state !== "undefined" && state) { state.spinning = false; state.flipSelecting = false; } } catch (_) {}
+      if (typeof runComputerDraw === "function") runComputerDraw();
+    });
+    btn.replaceWith(fresh);
+  }
+
+  [120, 500, 1200, 2400].forEach((ms) => setTimeout(placeMemoryBesideHero, ms));
+  setInterval(() => {
+    placeMemoryBesideHero();
+    reviveStartBtnIfStuck();
+  }, 1000);
+})();
+</script>
 </body>
 </html>
