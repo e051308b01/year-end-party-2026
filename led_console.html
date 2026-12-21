@@ -4995,58 +4995,46 @@ function runComputerDraw() {
 
 
 
-<script id="ac-v4-stabilizer">
+<script id="ac-v5-clean-guard">
 (function() {
   const START_ID = "acBingoStartDrawBtn";
-  const COUNT_ID = "acBingoDrawCount";
+  let lockedSince = 0;
 
-  function placeMemoryBesideHero() {
-    const mem = document.querySelector(".nav-memory-link");
-    if (!mem) return;
-    mem.href = "./memory_game.html";
-    mem.target = "_blank";
-    mem.rel = "noopener noreferrer";
-
-    const tabs = Array.from(document.querySelectorAll("button, a"));
-    const hero = tabs.find((el) => (el.textContent || "").trim() === "主視覺看板");
-    if (hero && hero.parentElement && (mem.parentElement !== hero.parentElement || mem.previousElementSibling !== hero)) {
-      hero.insertAdjacentElement("afterend", mem);
-    }
-  }
-
-  function reviveStartBtnIfStuck() {
+  function softUnlock() {
     const btn = document.getElementById(START_ID);
     if (!btn) return;
-    const isLocked = btn.disabled || btn.getAttribute("aria-disabled") === "true" || getComputedStyle(btn).pointerEvents === "none";
-    if (!isLocked) {
-      delete btn.dataset.acLockSince;
-      return;
-    }
-    if (!btn.dataset.acLockSince) {
-      btn.dataset.acLockSince = String(Date.now());
-      return;
-    }
-    if (Date.now() - Number(btn.dataset.acLockSince) < 3500) return;
-
-    // 繞過閉包內卡死的 spinning 旗標：重建按鈕並重新接回 runComputerDraw
-    const fresh = btn.cloneNode(true);
-    fresh.disabled = false;
-    fresh.removeAttribute("disabled");
-    fresh.removeAttribute("aria-disabled");
-    fresh.style.pointerEvents = "auto";
-    fresh.style.opacity = "1";
-    delete fresh.dataset.acLockSince;
-    fresh.addEventListener("click", () => {
-      try { if (typeof state !== "undefined" && state) { state.spinning = false; state.flipSelecting = false; } } catch (_) {}
-      if (typeof runComputerDraw === "function") runComputerDraw();
-    });
-    btn.replaceWith(fresh);
+    btn.disabled = false;
+    btn.removeAttribute("disabled");
+    btn.removeAttribute("aria-disabled");
+    btn.style.pointerEvents = "auto";
+    btn.style.opacity = "";
+    lockedSince = 0;
   }
 
-  [120, 500, 1200, 2400].forEach((ms) => setTimeout(placeMemoryBesideHero, ms));
+  function hideStrayMemory() {
+    document.querySelectorAll("a, button, div").forEach((el) => {
+      if (el.classList.contains("nav-memory-link")) return;
+      if (el.closest("header, nav, .ac-console-bar, .ac-v23-inline-tabs, #acConsoleNav")) return;
+      if ((el.textContent || "").trim() === "記憶大考驗" && el.children.length === 0) {
+        const r = el.getBoundingClientRect();
+        if (r.height > 0 && r.height < 90 && r.top > 90 && r.top < 420) {
+          el.style.display = "none";
+        }
+      }
+    });
+  }
+
   setInterval(() => {
-    placeMemoryBesideHero();
-    reviveStartBtnIfStuck();
+    hideStrayMemory();
+    const btn = document.getElementById(START_ID);
+    if (!btn) return;
+    const isLocked = btn.disabled || btn.getAttribute("aria-disabled") === "true";
+    if (isLocked) {
+      if (!lockedSince) lockedSince = Date.now();
+      else if (Date.now() - lockedSince > 5000) softUnlock();
+    } else {
+      lockedSince = 0;
+    }
   }, 1000);
 })();
 </script>
