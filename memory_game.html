@@ -1698,16 +1698,39 @@ dealNextBatch(false);
 
   let ctx = null;
   let muted = false;
+  let unlocked = false;
   let lastFlipAt = 0;
   let countdownTimers = [];
-  let clearAllPlayedForRound = false;
-  let lastMatchedCount = 0;
-  let lastRoundKey = "";
+  let clearAllPlayed = false;
+  let lastRound = "";
+  let lastMatched = 0;
+  let lastScoreSum = 0;
 
-  function ac() {
+  function ensureCtx() {
     if (!ctx) ctx = new AudioCtx();
-    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    if (ctx.state === "suspended") {
+      ctx.resume().then(() => { unlocked = true; }).catch(() => {});
+    } else {
+      unlocked = true;
+    }
     return ctx;
+  }
+
+  function tone(freq, type, dur, vol, delay = 0, endFreq = null) {
+    if (muted) return;
+    const c = ensureCtx();
+    const t = c.currentTime + delay;
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    osc.connect(g).connect(c.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.03);
   }
 
   function stopCountdown() {
@@ -1715,144 +1738,77 @@ dealNextBatch(false);
     countdownTimers = [];
   }
 
-  // 1. 看牌 8 秒倒數音效
   function playCountdownTick(secLeft) {
-    if (muted) return;
-    const c = ac(), t = c.currentTime;
     const urgent = secLeft <= 3;
-    const osc = c.createOscillator();
-    const g = c.createGain();
-    osc.type = urgent ? "triangle" : "sine";
-    const baseFreq = urgent ? 987.77 : 659.25;
-    osc.frequency.setValueAtTime(baseFreq, t);
-    osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.72, t + 0.09);
-
-    g.gain.setValueAtTime(0.001, t);
-    g.gain.linearRampToValueAtTime(urgent ? 0.16 : 0.1, t + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.14);
-
-    osc.connect(g).connect(c.destination);
-    osc.start(t);
-    osc.stop(t + 0.16);
+    tone(urgent ? 1046.5 : 659.25, urgent ? "triangle" : "sine", 0.14, urgent ? 0.24 : 0.16, 0, urgent ? 784 : 493.88);
   }
 
   function startEightSecCountdown() {
     stopCountdown();
-    ac();
+    ensureCtx();
     for (let i = 0; i < 8; i++) {
       const secLeft = 8 - i;
-      const id = setTimeout(() => playCountdownTick(secLeft), i * 1000);
-      countdownTimers.push(id);
+      countdownTimers.push(setTimeout(() => playCountdownTick(secLeft), i * 1000));
     }
-    const endId = setTimeout(() => playCue(), 8000);
-    countdownTimers.push(endId);
+    countdownTimers.push(setTimeout(() => {
+      tone(587.33, "triangle", 0.18, 0.16, 0);
+      tone(880, "sine", 0.26, 0.18, 0.09);
+    }, 8000));
   }
 
-  // 2. 點選卡片：紙卡刷聲 + 柔和木琴點音
   function playCardFlip() {
-    if (muted) return;
     const now = performance.now();
-    if (now - lastFlipAt < 50) return;
+    if (now - lastFlipAt < 45) return;
     lastFlipAt = now;
-
-    const c = ac(), t = c.currentTime;
-    const bufLen = Math.floor(c.sampleRate * 0.055);
-    const buf = c.createBuffer(1, bufLen, c.sampleRate);
-    const ch = buf.getChannelData(0);
-    for (let i = 0; i < bufLen; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / bufLen);
-    const noise = c.createBufferSource();
-    noise.buffer = buf;
-
-    const filter = c.createBiquadFilter();
-    filter.type = "bandpass";
-    filter.frequency.setValueAtTime(1900, t);
-    filter.Q.value = 1.5;
-
-    const ng = c.createGain();
-    ng.gain.setValueAtTime(0.09, t);
-    ng.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
-    noise.connect(filter).connect(ng).connect(c.destination);
-    noise.start(t);
-
-    const osc = c.createOscillator(), g = c.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(587.33, t);
-    osc.frequency.exponentialRampToValueAtTime(783.99, t + 0.055);
-    g.gain.setValueAtTime(0.001, t);
-    g.gain.linearRampToValueAtTime(0.11, t + 0.008);
-    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.11);
-    osc.connect(g).connect(c.destination);
-    osc.start(t);
-    osc.stop(t + 0.12);
+    const c = ensureCtx();
+    if (!muted && c) {
+      const bufLen = Math.floor(c.sampleRate * 0.05);
+      const buf = c.createBuffer(1, bufLen, c.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < bufLen; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / bufLen);
+      const srcNode = c.createBufferSource();
+      srcNode.buffer = buf;
+      const filter = c.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(2000, c.currentTime);
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.14, c.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.05);
+      srcNode.connect(filter).connect(g).connect(c.destination);
+      srcNode.start();
+    }
+    tone(587.33, "sine", 0.11, 0.18, 0, 880);
   }
 
-  // 配對成功：溫潤琶音
   function playMatch() {
-    if (muted) return;
-    const c = ac(), t = c.currentTime;
-    [523.25, 659.25, 783.99, 1174.66].forEach((freq, i) => {
-      const osc = c.createOscillator(), g = c.createGain();
-      osc.type = "sine";
-      const d = i * 0.06;
-      osc.frequency.setValueAtTime(freq, t + d);
-      g.gain.setValueAtTime(0.0001, t + d);
-      g.gain.linearRampToValueAtTime(0.13, t + d + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.0008, t + d + 0.42);
-      osc.connect(g).connect(c.destination);
-      osc.start(t + d);
-      osc.stop(t + d + 0.45);
-    });
+    [523.25, 659.25, 783.99, 1174.66].forEach((f, i) => tone(f, "sine", 0.36, 0.18, i * 0.06));
   }
 
-  // 3. 全部成功：慶祝上揚和弦琶音
   function playAllClearFanfare() {
-    if (muted) return;
-    const c = ac(), t = c.currentTime;
-    const chord = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98];
-    chord.forEach((freq, i) => {
-      const osc = c.createOscillator(), g = c.createGain();
-      osc.type = i % 2 === 0 ? "triangle" : "sine";
-      const d = i * 0.085;
-      osc.frequency.setValueAtTime(freq, t + d);
-      g.gain.setValueAtTime(0.0001, t + d);
-      g.gain.linearRampToValueAtTime(0.16, t + d + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0008, t + d + 0.75);
-      osc.connect(g).connect(c.destination);
-      osc.start(t + d);
-      osc.stop(t + d + 0.8);
+    [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => {
+      tone(f, i % 2 === 0 ? "triangle" : "sine", 0.65, 0.22, i * 0.08);
     });
   }
 
-  // 未配對：低沉木魚悶響
   function playMismatch() {
-    if (muted) return;
-    const c = ac(), t = c.currentTime;
-    const osc = c.createOscillator(), g = c.createGain();
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(210, t);
-    osc.frequency.exponentialRampToValueAtTime(115, t + 0.16);
-    g.gain.setValueAtTime(0.14, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-    osc.connect(g).connect(c.destination);
-    osc.start(t);
-    osc.stop(t + 0.2);
+    tone(220, "triangle", 0.2, 0.2, 0, 110);
   }
 
   function playCue() {
-    if (muted) return;
-    const c = ac(), t = c.currentTime;
-    [440, 587.33].forEach((freq, i) => {
-      const osc = c.createOscillator(), g = c.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(freq, t + i * 0.08);
-      g.gain.setValueAtTime(0.09, t + i * 0.08);
-      g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.08 + 0.22);
-      osc.connect(g).connect(c.destination);
-      osc.start(t + i * 0.08);
-      osc.stop(t + i * 0.08 + 0.25);
-    });
+    tone(440, "triangle", 0.18, 0.16, 0);
+    tone(659.25, "sine", 0.24, 0.16, 0.08);
   }
 
+  // 首次任何 pointerdown 立即解鎖 AudioContext
+  const unlockOnce = () => {
+    ensureCtx();
+    if (unlocked) {
+      document.removeEventListener("pointerdown", unlockOnce, true);
+    }
+  };
+  document.addEventListener("pointerdown", unlockOnce, true);
+
+  // 右上角音效開關（預設開，並加上測試音提示）
   const header = document.querySelector("header");
   if (header && !document.getElementById("acMemSfxBtn")) {
     const btn = document.createElement("button");
@@ -1860,89 +1816,101 @@ dealNextBatch(false);
     btn.type = "button";
     btn.className = "btn";
     btn.textContent = "音效：開";
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
       muted = !muted;
       btn.textContent = muted ? "音效：關" : "音效：開";
-      if (!muted) { ac(); playCue(); }
-      else stopCountdown();
+      if (!muted) {
+        ensureCtx();
+        playCue();
+      } else {
+        stopCountdown();
+      }
     });
     header.appendChild(btn);
   }
 
-  function isCardElement(el) {
-    if (!el || el.closest("header, button, select, input")) return false;
+  function isCardClick(el) {
+    if (!el || el.closest("header, button, select, input, table")) return false;
     if (el.closest(".card, .memory-card, .tile, [data-card], [data-index]")) return true;
-    const grids = Array.from(document.querySelectorAll("main > div, section > div, .grid, .board"));
-    const grid24 = grids.find(g => g.children && g.children.length === 24);
-    return !!(grid24 && grid24.contains(el));
+    // 找包含 20~28 張卡片的容器
+    let cur = el;
+    for (let i = 0; i < 4 && cur; i++) {
+      if (cur.parentElement && cur.parentElement.children.length >= 20 && cur.parentElement.children.length <= 30) {
+        return true;
+      }
+      cur = cur.parentElement;
+    }
+    return false;
   }
 
   document.addEventListener("click", (e) => {
+    ensureCtx();
     const target = e.target;
     if (!target) return;
 
     const btn = target.closest("button");
-    if (btn) {
-      const label = (btn.textContent || "").trim();
-      if (/看牌\s*8\s*秒/.test(label)) {
+    if (btn && btn.id !== "acMemSfxBtn") {
+      const label = (btn.textContent || "").replace(/\s+/g, "");
+      if (/看牌8秒|看牌/.test(label)) {
         startEightSecCountdown();
         return;
       }
       if (/下一輪|換位|洗牌|結算|歸零/.test(label)) {
         stopCountdown();
-        clearAllPlayedForRound = false;
-        lastMatchedCount = 0;
-        ac();
+        clearAllPlayed = false;
+        lastMatched = 0;
         playCue();
         return;
       }
     }
 
-    if (isCardElement(target)) {
-      ac();
+    if (isCardClick(target)) {
       playCardFlip();
     }
   }, true);
 
-  let settleTimer = null;
-  let prevBanner = "";
+  function parseScoreSum(text) {
+    const matches = [...text.matchAll(/(\d+)\s*分/g)];
+    return matches.reduce((acc, m) => acc + Number(m[1] || 0), 0);
+  }
 
-  function inspectProgress() {
+  let checkTimer = null;
+  function inspectState() {
     const text = document.body.innerText || "";
     const roundMatch = text.match(/第\s*(\d+)\s*輪/);
-    const roundKey = roundMatch ? roundMatch[1] : "1";
-    if (roundKey !== lastRoundKey) {
-      lastRoundKey = roundKey;
-      clearAllPlayedForRound = false;
-      lastMatchedCount = 0;
+    const round = roundMatch ? roundMatch[1] : "1";
+    if (round !== lastRound) {
+      lastRound = round;
+      clearAllPlayed = false;
+      lastMatched = 0;
     }
 
     const pairMatch = text.match(/本輪[:：]?\s*(\d+)\s*\/\s*(\d+)/);
     if (pairMatch) {
       const cur = Number(pairMatch[1]);
       const total = Number(pairMatch[2]);
-      if (cur > lastMatchedCount) {
-        if (cur >= total && total > 0 && !clearAllPlayedForRound) {
-          clearAllPlayedForRound = true;
+      if (cur > lastMatched) {
+        if (total > 0 && cur >= total && !clearAllPlayed) {
+          clearAllPlayed = true;
           playAllClearFanfare();
         } else {
           playMatch();
         }
       }
-      lastMatchedCount = cur;
-    } else if (/全部配對|全數完成|恭喜完成|本輪完賽/.test(text) && !clearAllPlayedForRound) {
-      clearAllPlayedForRound = true;
-      playAllClearFanfare();
+      lastMatched = cur;
     }
 
-    const hasMiss = /不同|再試|沒對上|miss/i.test(text);
-    if (hasMiss && prevBanner !== "miss") playMismatch();
-    prevBanner = hasMiss ? "miss" : "ok";
+    const scoreSum = parseScoreSum(text);
+    if (scoreSum < lastScoreSum && /不同|再試|沒對上/.test(text)) {
+      playMismatch();
+    }
+    lastScoreSum = scoreSum;
   }
 
   new MutationObserver(() => {
-    clearTimeout(settleTimer);
-    settleTimer = setTimeout(inspectProgress, 180);
+    clearTimeout(checkTimer);
+    checkTimer = setTimeout(inspectState, 160);
   }).observe(document.body, { childList: true, subtree: true, characterData: true });
 })();
 </script>
