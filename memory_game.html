@@ -408,6 +408,7 @@
   }
 </style>
 
+<link rel="icon" href="data:," />
 </head>
 <body>
 <canvas id="fxCanvas"></canvas>
@@ -1698,21 +1699,15 @@ dealNextBatch(false);
 
   let ctx = null;
   let muted = false;
-  let unlocked = false;
   let lastFlipAt = 0;
-  let countdownTimers = [];
+  let lastCountdownSec = null;
   let clearAllPlayed = false;
-  let lastRound = "";
   let lastMatched = 0;
-  let lastScoreSum = 0;
+  let lastRound = "";
 
   function ensureCtx() {
     if (!ctx) ctx = new AudioCtx();
-    if (ctx.state === "suspended") {
-      ctx.resume().then(() => { unlocked = true; }).catch(() => {});
-    } else {
-      unlocked = true;
-    }
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
     return ctx;
   }
 
@@ -1733,32 +1728,14 @@ dealNextBatch(false);
     osc.stop(t + dur + 0.03);
   }
 
-  function stopCountdown() {
-    countdownTimers.forEach(id => clearTimeout(id));
-    countdownTimers = [];
-  }
-
   function playCountdownTick(secLeft) {
     const urgent = secLeft <= 3;
-    tone(urgent ? 1046.5 : 659.25, urgent ? "triangle" : "sine", 0.14, urgent ? 0.24 : 0.16, 0, urgent ? 784 : 493.88);
-  }
-
-  function startEightSecCountdown() {
-    stopCountdown();
-    ensureCtx();
-    for (let i = 0; i < 8; i++) {
-      const secLeft = 8 - i;
-      countdownTimers.push(setTimeout(() => playCountdownTick(secLeft), i * 1000));
-    }
-    countdownTimers.push(setTimeout(() => {
-      tone(587.33, "triangle", 0.18, 0.16, 0);
-      tone(880, "sine", 0.26, 0.18, 0.09);
-    }, 8000));
+    tone(urgent ? 1046.5 : 659.25, urgent ? "triangle" : "sine", 0.14, urgent ? 0.25 : 0.17, 0, urgent ? 784 : 493.88);
   }
 
   function playCardFlip() {
     const now = performance.now();
-    if (now - lastFlipAt < 45) return;
+    if (now - lastFlipAt < 50) return;
     lastFlipAt = now;
     const c = ensureCtx();
     if (!muted && c) {
@@ -1781,34 +1758,22 @@ dealNextBatch(false);
   }
 
   function playMatch() {
-    [523.25, 659.25, 783.99, 1174.66].forEach((f, i) => tone(f, "sine", 0.36, 0.18, i * 0.06));
+    [523.25, 659.25, 783.99, 1174.66].forEach((f, i) => tone(f, "sine", 0.36, 0.19, i * 0.06));
   }
 
   function playAllClearFanfare() {
     [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => {
-      tone(f, i % 2 === 0 ? "triangle" : "sine", 0.65, 0.22, i * 0.08);
+      tone(f, i % 2 === 0 ? "triangle" : "sine", 0.65, 0.24, i * 0.08);
     });
   }
 
-  function playMismatch() {
-    tone(220, "triangle", 0.2, 0.2, 0, 110);
-  }
-
   function playCue() {
-    tone(440, "triangle", 0.18, 0.16, 0);
-    tone(659.25, "sine", 0.24, 0.16, 0.08);
+    tone(440, "triangle", 0.18, 0.18, 0);
+    tone(659.25, "sine", 0.24, 0.18, 0.08);
   }
 
-  // 首次任何 pointerdown 立即解鎖 AudioContext
-  const unlockOnce = () => {
-    ensureCtx();
-    if (unlocked) {
-      document.removeEventListener("pointerdown", unlockOnce, true);
-    }
-  };
-  document.addEventListener("pointerdown", unlockOnce, true);
+  document.addEventListener("pointerdown", () => ensureCtx(), true);
 
-  // 右上角音效開關（預設開，並加上測試音提示）
   const header = document.querySelector("header");
   if (header && !document.getElementById("acMemSfxBtn")) {
     const btn = document.createElement("button");
@@ -1823,61 +1788,32 @@ dealNextBatch(false);
       if (!muted) {
         ensureCtx();
         playCue();
-      } else {
-        stopCountdown();
       }
     });
     header.appendChild(btn);
-  }
-
-  function isCardClick(el) {
-    if (!el || el.closest("header, button, select, input, table")) return false;
-    if (el.closest(".card, .memory-card, .tile, [data-card], [data-index]")) return true;
-    // 找包含 20~28 張卡片的容器
-    let cur = el;
-    for (let i = 0; i < 4 && cur; i++) {
-      if (cur.parentElement && cur.parentElement.children.length >= 20 && cur.parentElement.children.length <= 30) {
-        return true;
-      }
-      cur = cur.parentElement;
-    }
-    return false;
   }
 
   document.addEventListener("click", (e) => {
     ensureCtx();
     const target = e.target;
     if (!target) return;
-
-    const btn = target.closest("button");
-    if (btn && btn.id !== "acMemSfxBtn") {
-      const label = (btn.textContent || "").replace(/\s+/g, "");
-      if (/看牌8秒|看牌/.test(label)) {
-        startEightSecCountdown();
-        return;
-      }
-      if (/下一輪|換位|洗牌|結算|歸零/.test(label)) {
-        stopCountdown();
-        clearAllPlayed = false;
-        lastMatched = 0;
-        playCue();
-        return;
-      }
-    }
-
-    if (isCardClick(target)) {
-      playCardFlip();
-    }
+    if (target.closest("header, button, select, input, table")) return;
+    playCardFlip();
   }, true);
 
-  function parseScoreSum(text) {
-    const matches = [...text.matchAll(/(\d+)\s*分/g)];
-    return matches.reduce((acc, m) => acc + Number(m[1] || 0), 0);
-  }
-
-  let checkTimer = null;
-  function inspectState() {
+  function syncFromDom() {
     const text = document.body.innerText || "";
+    const cdMatch = text.match(/看牌\s*(\d+)\s*s/i);
+    if (cdMatch) {
+      const sec = Number(cdMatch[1]);
+      if (sec !== lastCountdownSec) {
+        lastCountdownSec = sec;
+        playCountdownTick(sec);
+      }
+    } else {
+      lastCountdownSec = null;
+    }
+
     const roundMatch = text.match(/第\s*(\d+)\s*輪/);
     const round = roundMatch ? roundMatch[1] : "1";
     if (round !== lastRound) {
@@ -1900,18 +1836,9 @@ dealNextBatch(false);
       }
       lastMatched = cur;
     }
-
-    const scoreSum = parseScoreSum(text);
-    if (scoreSum < lastScoreSum && /不同|再試|沒對上/.test(text)) {
-      playMismatch();
-    }
-    lastScoreSum = scoreSum;
   }
 
-  new MutationObserver(() => {
-    clearTimeout(checkTimer);
-    checkTimer = setTimeout(inspectState, 160);
-  }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  setInterval(syncFromDom, 180);
 })();
 </script>
 </body>
