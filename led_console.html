@@ -4938,67 +4938,104 @@ const CLEAN_GROUPS={"管理組": ["翁美慧", "林羽婕", "張嘉琳"], "研�
 
 
 
-<script id="clean-memory-nav-blank">
+
+<script id="lock-memory-nav-btn">
 (function() {
   const GAME_URL = "./memory_game.html";
+  let timer = null;
+  let busy = false;
 
-  function fixTopNav() {
-    // 1. 移除誤跑進主視覺上方的灰底「記憶大考驗」橫條
-    document.querySelectorAll("div, section, header, p").forEach((el) => {
-      if (el.closest("nav, .nav, .topbar, .navbar")) return;
-      const txt = (el.textContent || "").trim();
-      if (txt === "記憶大考驗" && el.children.length === 0 && el.offsetHeight > 0 && el.offsetHeight < 80) {
-        const rect = el.getBoundingClientRect();
-        if (rect.top > 90 && rect.top < 260) {
-          el.style.display = "none";
+  function lockNav() {
+    if (busy) return;
+    busy = true;
+    try {
+      // 1. 移除主視覺上方那條誤跑進去的灰底「記憶大考驗」橫條
+      document.querySelectorAll("div, section, p, a, button").forEach((el) => {
+        if (el.id === "xmas-topbar-memory-link") return;
+        if (el.closest("header, nav, .nav, .topbar, .navbar")) return;
+        const txt = (el.textContent || "").trim();
+        if (txt === "記憶大考驗" && el.children.length === 0) {
+          const r = el.getBoundingClientRect();
+          if (r.top > 90 && r.top < 320 && r.height < 100) {
+            el.remove();
+          }
         }
-      }
-    });
+      });
 
-    // 2. 在頂部導覽列「主視覺看板」旁確保有正確的「記憶大考驗」新分頁連結
-    if (document.getElementById("xmas-topbar-memory-link")) return;
-    const allNavItems = Array.from(document.querySelectorAll("button, a"));
-    const mainTab = allNavItems.find((el) => (el.textContent || "").trim() === "主視覺看板");
-    if (!mainTab || !mainTab.parentElement) return;
+      // 2. 找到頂部導覽列「主視覺看板」
+      const headerBtns = Array.from(document.querySelectorAll("header button, header a, nav button, nav a, button, a"))
+        .filter((el) => el.id !== "xmas-topbar-memory-link");
+      const mainTab = headerBtns.find((el) => (el.textContent || "").trim() === "主視覺看板");
+      if (!mainTab || !mainTab.parentElement) return;
+      const navRow = mainTab.parentElement;
 
-    // 若原本同層已有「記憶大考驗」，先隱藏避免重複
-    allNavItems.forEach((el) => {
-      if (el !== mainTab && el.id !== "xmas-topbar-memory-link" && (el.textContent || "").trim() === "記憶大考驗") {
-        if (el.parentElement === mainTab.parentElement) {
-          el.style.display = "none";
+      // 3. 清掉同列多餘的舊「記憶大考驗」節點
+      Array.from(navRow.children).forEach((child) => {
+        if (child.id !== "xmas-topbar-memory-link" && (child.textContent || "").trim() === "記憶大考驗") {
+          child.remove();
         }
+      });
+
+      const refTab = Array.from(navRow.children).find((el) =>
+        ["全場實果", "遊戲結果紀錄表"].includes((el.textContent || "").trim())
+      ) || mainTab;
+      const refCs = getComputedStyle(refTab);
+
+      let link = document.getElementById("xmas-topbar-memory-link");
+      if (!link) {
+        link = document.createElement("a");
+        link.id = "xmas-topbar-memory-link";
+        link.href = GAME_URL;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "記憶大考驗";
       }
-    });
 
-    const link = document.createElement("a");
-    link.id = "xmas-topbar-memory-link";
-    link.href = GAME_URL;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.textContent = "記憶大考驗";
-    link.className = mainTab.className || "";
-    link.style.cssText = [
-      "display:inline-flex",
-      "align-items:center",
-      "justify-content:center",
-      "padding:6px 14px",
-      "border-radius:8px",
-      "background:#fffbeb",
-      "color:#92400e",
-      "border:1px solid #f59e0b",
-      "font-weight:700",
-      "font-size:14px",
-      "text-decoration:none",
-      "cursor:pointer"
-    ].join(";");
+      if (link.parentElement !== navRow || link.previousElementSibling !== mainTab) {
+        mainTab.insertAdjacentElement("afterend", link);
+      }
 
-    mainTab.insertAdjacentElement("afterend", link);
+      link.className = refTab.className || "";
+      link.style.cssText = [
+        "display:inline-flex",
+        "align-items:center",
+        "justify-content:center",
+        "height:" + refCs.height,
+        "line-height:1",
+        "padding:" + refCs.padding,
+        "margin:0",
+        "border-radius:" + refCs.borderRadius,
+        "font-family:" + refCs.fontFamily,
+        "font-size:" + refCs.fontSize,
+        "font-weight:" + refCs.fontWeight,
+        "white-space:nowrap",
+        "text-decoration:none",
+        "box-sizing:border-box",
+        "background:#fffbeb",
+        "color:#92400e",
+        "border:1px solid #f59e0b",
+        "cursor:pointer",
+        "flex:0 0 auto"
+      ].join(";");
+    } finally {
+      busy = false;
+    }
   }
 
-  fixTopNav();
-  [150, 500, 1200].forEach((ms) => setTimeout(fixTopNav, ms));
-  const obs = new MutationObserver(fixTopNav);
-  if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+  function scheduleLock() {
+    clearTimeout(timer);
+    timer = setTimeout(lockNav, 80);
+  }
+
+  lockNav();
+  [120, 400, 900, 1800, 3200].forEach((ms) => setTimeout(lockNav, ms));
+  window.addEventListener("resize", scheduleLock);
+
+  const headerHost = document.querySelector("header, nav") || document.body;
+  if (headerHost) {
+    const obs = new MutationObserver(scheduleLock);
+    obs.observe(headerHost, { childList: true, subtree: true });
+  }
 })();
 </script>
 
