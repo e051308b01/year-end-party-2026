@@ -950,6 +950,46 @@
     filter: none !important;
   }
 </style>
+<style id="ac-led-fs-v4-css">
+  html:fullscreen, html:-webkit-full-screen,
+  body:fullscreen, body:-webkit-full-screen {
+    background: #060c18 !important;
+    overflow: hidden !important;
+  }
+
+  :fullscreen .tree-hero-stage,
+  :fullscreen .ac-hero-dark-box,
+  :-webkit-full-screen .tree-hero-stage,
+  :-webkit-full-screen .ac-hero-dark-box {
+    min-height: 100vh !important;
+    height: 100vh !important;
+    padding-top: 84px !important;
+    padding-bottom: 48px !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+  }
+
+  :fullscreen .tree-hero-stage *,
+  :fullscreen .ac-hero-dark-box *,
+  :-webkit-full-screen .tree-hero-stage *,
+  :-webkit-full-screen .ac-hero-dark-box * {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  :fullscreen .tree-card,
+  :fullscreen .art-card,
+  :fullscreen .ornament,
+  :-webkit-full-screen .tree-card,
+  :-webkit-full-screen .art-card,
+  :-webkit-full-screen .ornament {
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35) !important;
+    transition: none !important;
+  }
+</style>
 </head>
 <body>
 
@@ -5663,6 +5703,41 @@ function runComputerDraw() {
   }
   document.addEventListener("fullscreenchange", () => setTimeout(adjustFsVertical, 80));
   document.addEventListener("webkitfullscreenchange", () => setTimeout(adjustFsVertical, 80));
+})();
+</script>
+<script id="ac-led-fs-v4-js">
+(() => {
+  // 靜音非手勢觸發的 requestFullscreen 承諾拒絕，避免主控台洗版
+  const origErr = console.error.bind(console);
+  const origWarn = console.warn.bind(console);
+  const isFsGestureMsg = (args) =>
+    args.some((a) => typeof a === "string" && a.includes("requestFullscreen") && a.includes("user gesture"));
+
+  console.error = (...args) => { if (!isFsGestureMsg(args)) origErr(...args); };
+  console.warn = (...args) => { if (!isFsGestureMsg(args)) origWarn(...args); };
+
+  window.addEventListener("unhandledrejection", (e) => {
+    const msg = String(e?.reason?.message || e?.reason || "");
+    if (msg.includes("requestFullscreen") && msg.includes("user gesture")) {
+      e.preventDefault();
+    }
+  });
+
+  function syncFsFrame() {
+    const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    document.querySelectorAll(".tree-hero-stage .tree-scene, .ac-hero-dark-box .tree-scene").forEach((sc) => {
+      if (active) {
+        sc.style.setProperty("margin-top", "36px", "important");
+        sc.style.setProperty("max-height", "calc(100vh - 120px)", "important");
+      } else {
+        sc.style.removeProperty("margin-top");
+        sc.style.removeProperty("max-height");
+      }
+    });
+  }
+
+  document.addEventListener("fullscreenchange", () => setTimeout(syncFsFrame, 60));
+  document.addEventListener("webkitfullscreenchange", () => setTimeout(syncFsFrame, 60));
 })();
 </script>
 </body>
