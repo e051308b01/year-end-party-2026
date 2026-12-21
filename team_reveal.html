@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>115年歲末感恩派對｜預先分組現場揭曉</title>
+  <style>
+    :root {
+      --bg: #f6f1e7;
+      --card: #fffdf8;
+      --ink: #23201c;
+      --muted: #6c6459;
+      --line: #dfd5c5;
+      --accent: #b8732a;
+      --navy: #172336;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 20px; background: var(--card); border-bottom: 1px solid var(--line);
+    }
+    .brand { font-weight: 700; font-size: 17px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn, a.btn {
+      appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+      padding: 8px 13px; border-radius: 8px; font-size: 14px; font-weight: 600;
+      text-decoration: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover, a.btn:hover { border-color: var(--accent); background: #f5e6cf; }
+    .btn.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .btn.primary:hover { background: #243754; }
+    .btn.gold { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    main { max-width: 1240px; margin: 18px auto 48px; padding: 0 16px; display: grid; gap: 16px; }
+    .panel {
+      background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px;
+      box-shadow: 0 4px 18px rgba(35, 32, 28, 0.04);
+    }
+    .lookup-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between; }
+    .lookup-input-wrap { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input[type="text"] {
+      border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; font-size: 15px; width: 240px; background: #fff;
+    }
+    .lookup-result {
+      padding: 8px 14px; border-radius: 10px; background: #f5efe3; border: 1px solid var(--line);
+      font-size: 15px; font-weight: 600; min-height: 40px; display: flex; align-items: center;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 900px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+
+    .team-card {
+      background: var(--card);
+      border: 2px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+      box-shadow: 0 6px 16px rgba(35, 32, 28, 0.05);
+    }
+    .team-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(35, 32, 28, 0.09); }
+    .team-card.is-revealed { border-color: var(--team-color, var(--accent)); }
+    .team-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .team-title { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; }
+    .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--team-color, #999); }
+    .badge {
+      font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+      background: #efe7d8; color: var(--muted);
+    }
+    .members { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .member-chip {
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: #faf6ee;
+      border: 1px solid var(--line);
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+    .member-chip small { font-size: 11px; color: var(--muted); font-weight: 500; }
+    .member-chip.is-hidden {
+      background: linear-gradient(135deg, #273b5c, #172336);
+      border-color: #334155;
+      color: #fde68a;
+      justify-content: center;
+      letter-spacing: 0.16em;
+    }
+    .member-chip.is-new { border-color: #f59e0b; background: #fffbeb; }
+    .card-foot { font-size: 12px; color: var(--muted); text-align: right; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">115年歲末感恩派對｜預先分組現場揭曉（35 人）</div>
+    <div class="actions">
+      <button class="btn gold" id="revealAllBtn" type="button">全部揭曉</button>
+      <button class="btn" id="hideAllBtn" type="button">全部蓋牌</button>
+      <button class="btn" id="exportCsvBtn" type="button">匯出 CSV</button>
+      <a class="btn" href="./bingo_draw.html" target="_blank" rel="noopener noreferrer">Bingo 選號台</a>
+      <a class="btn" href="./checkin.html" target="_blank" rel="noopener noreferrer">舊版抽籤頁</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="lookup-bar">
+        <div class="lookup-input-wrap">
+          <input type="text" id="lookupInput" placeholder="輸入姓名查詢組別（如 Catherine）" />
+          <button class="btn primary" id="lookupBtn" type="button">查詢</button>
+        </div>
+        <div class="lookup-result" id="lookupResult">點擊下方任一組卡片即可單組揭曉，或按右上角「全部揭曉」</div>
+      </div>
+    </section>
+
+    <section class="grid" id="teamsGrid"></section>
+  </main>
+
+  <script>
+    (() => {
+      const TEAMS = [
+        {
+          id: "TEAM 01", name: "睡蓮霧藍", color: "#5b7c99",
+          members: [
+            { name: "Catherine", dept: "行銷", isNew: true },
+            { name: "Karen", dept: "展覽" },
+            { name: "雨致", dept: "教推" },
+            { name: "紹元", dept: "設計" },
+            { name: "珮漪", dept: "公服" },
+            { name: "伯茉", dept: "行政" }
+          ]
+        },
+        {
+          id: "TEAM 02", name: "鼠尾草綠", color: "#6b8f71",
+          members: [
+            { name: "鬱玟", dept: "商品", isNew: true },
+            { name: "Tiffany", dept: "展覽" },
+            { name: "Fiona", dept: "教推" },
+            { name: "佩蓉", dept: "設計" },
+            { name: "岳祥", dept: "公服" },
+            { name: "Emma", dept: "行政" }
+          ]
+        },
+        {
+          id: "TEAM 03", name: "香檳鎏金", color: "#b88a44",
+          members: [
+            { name: "韋蓁", dept: "教推", isNew: true },
+            { name: "阿克", dept: "展覽" },
+            { name: "洛瀅", dept: "行銷" },
+            { name: "湘華", dept: "設計" },
+            { name: "襄陵", dept: "公服" },
+            { name: "雅文", dept: "行政" }
+          ]
+        },
+        {
+          id: "TEAM 04", name: "赤陶珊瑚", color: "#b86b5c",
+          members: [
+            { name: "芝婷", dept: "教推", isNew: true },
+            { name: "Sally", dept: "展覽" },
+            { name: "Jessica", dept: "行銷" },
+            { name: "Su", dept: "設計" },
+            { name: "煊甯", dept: "公服" },
+            { name: "Carol", dept: "行政" }
+          ]
+        },
+        {
+          id: "TEAM 05", name: "鳶尾薰衣", color: "#7d6b91",
+          members: [
+            { name: "Jacqueline", dept: "管理" },
+            { name: "慧欣", dept: "教推" },
+            { name: "Kate", dept: "咖啡廳" },
+            { name: "蘇彧", dept: "公服" },
+            { name: "茹昌", dept: "行政" },
+            { name: "Drick", dept: "行政" }
+          ]
+        },
+        {
+          id: "TEAM 06", name: "典藏暖棕", color: "#8c6d53",
+          members: [
+            { name: "Maple", dept: "管理" },
+            { name: "芸榕", dept: "教推" },
+            { name: "欣柔", dept: "咖啡廳" },
+            { name: "榮烜", dept: "公服" },
+            { name: "Robert", dept: "行政" }
+          ]
+        }
+      ];
+
+      const revealed = new Set();
+      const grid = document.getElementById("teamsGrid");
+      const lookupInput = document.getElementById("lookupInput");
+      const lookupResult = document.getElementById("lookupResult");
+
+      function render() {
+        grid.innerHTML = TEAMS.map(t => {
+          const isOpen = revealed.has(t.id);
+          const chips = t.members.map(m => {
+            if (!isOpen) return `<div class="member-chip is-hidden">???</div>`;
+            return `<div class="member-chip ${m.isNew ? "is-new" : ""}"><span>${m.name}</span><small>${m.dept}${m.isNew ? "・新" : ""}</small></div>`;
+          }).join("");
+          return `
+            <article class="team-card ${isOpen ? "is-revealed" : ""}" style="--team-color:${t.color}" data-team="${t.id}">
+              <div class="team-head">
+                <div class="team-title"><span class="dot"></span>${t.id}・${t.name}</div>
+                <span class="badge">${t.members.length} 人</span>
+              </div>
+              <div class="members">${chips}</div>
+              <div class="card-foot">${isOpen ? "已揭曉（再點一次可蓋牌）" : "點擊揭曉本組成員"}</div>
+            </article>
+          `;
+        }).join("");
+
+        grid.querySelectorAll(".team-card").forEach(card => {
+          card.addEventListener("click", () => {
+            const id = card.dataset.team;
+            if (revealed.has(id)) revealed.delete(id);
+            else revealed.add(id);
+            render();
+          });
+        });
+      }
+
+      function doLookup() {
+        const q = (lookupInput.value || "").trim().toLowerCase();
+        if (!q) {
+          lookupResult.textContent = "請輸入姓名關鍵字進行查詢";
+          return;
+        }
+        const hits = [];
+        TEAMS.forEach(t => {
+          t.members.forEach(m => {
+            if (m.name.toLowerCase().includes(q)) hits.push({ team: t, member: m });
+          });
+        });
+        if (!hits.length) {
+          lookupResult.textContent = `找不到「${lookupInput.value.trim()}」（可能為貴賓/主持人或拼字有誤）`;
+          return;
+        }
+        lookupResult.innerHTML = hits.map(h =>
+          `<span style="color:${h.team.color};margin-right:10px;">● ${h.member.name} → ${h.team.id}・${h.team.name}</span>`
+        ).join("");
+      }
+
+      document.getElementById("revealAllBtn").addEventListener("click", () => {
+        TEAMS.forEach(t => revealed.add(t.id));
+        render();
+      });
+      document.getElementById("hideAllBtn").addEventListener("click", () => {
+        revealed.clear();
+        render();
+      });
+      document.getElementById("lookupBtn").addEventListener("click", doLookup);
+      lookupInput.addEventListener("keydown", e => { if (e.key === "Enter") doLookup(); });
+
+      document.getElementById("exportCsvBtn").addEventListener("click", () => {
+        const rows = ["team_id,team_name,member_name,dept,is_new"];
+        TEAMS.forEach(t => t.members.forEach(m => {
+          rows.push(`${t.id},${t.name},${m.name},${m.dept},${m.isNew ? "YES" : ""}`);
+        }));
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" }));
+        a.download = "party_teams_35.csv";
+        a.click();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
