@@ -2898,6 +2898,10 @@ function __acForceUnlockDraw() {
 }
 
 function runComputerDraw() {
+  if (window.__acBingoInDraw && (Date.now() - window.__acBingoInDraw) > 5500) {
+    window.__acBingoInDraw = 0;
+    try { if (typeof state !== "undefined" && state) { state.spinning = false; state.flipSelecting = false; } } catch (e) {}
+  }
     if (state.spinning) return;
     if (state.mode === "manual") return;
     if (state.mode === "flip") {
@@ -4975,16 +4979,18 @@ function runComputerDraw() {
 
 
 
-<script id="fix-bingo-hard-reset">
+<script id="fix-bingo-and-nav-v3">
 (function() {
-  const START_BTN_ID = "acBingoStartDrawBtn";
-  const DRAW_COUNT_ID = "acBingoDrawCount";
+  const START_ID = "acBingoStartDrawBtn";
+  const COUNT_ID = "acBingoDrawCount";
+  const GAME_URL = "./memory_game.html";
 
-  function hardResetDrawButton() {
-    const oldBtn = document.getElementById(START_BTN_ID);
-    if (!oldBtn) return;
-
-    // 嘗試解除全域/視窗層級的鎖定旗標
+  function forceRecoverDraw() {
+    window.__acBingoInDraw = 0;
+    try {
+      if (window.__acWheelTimer) { clearInterval(window.__acWheelTimer); window.__acWheelTimer = null; }
+      if (window.__acMarqueeTimer) { clearInterval(window.__acMarqueeTimer); window.__acMarqueeTimer = null; }
+    } catch (e) {}
     try {
       if (typeof state !== "undefined" && state) {
         state.spinning = false;
@@ -4992,81 +4998,81 @@ function runComputerDraw() {
       }
     } catch (e) {}
 
-    try {
-      if (window.__acWheelTimer) { clearInterval(window.__acWheelTimer); window.__acWheelTimer = null; }
-      if (window.__acMarqueeTimer) { clearInterval(window.__acMarqueeTimer); window.__acMarqueeTimer = null; }
-    } catch (e) {}
-
-    oldBtn.disabled = false;
-    oldBtn.removeAttribute("disabled");
-    oldBtn.removeAttribute("aria-disabled");
-    oldBtn.style.pointerEvents = "auto";
-    oldBtn.style.opacity = "1";
+    const btn = document.getElementById(START_ID);
+    if (btn) {
+      btn.disabled = false;
+      btn.removeAttribute("disabled");
+      btn.removeAttribute("aria-disabled");
+      btn.style.pointerEvents = "auto";
+      btn.style.opacity = "1";
+    }
   }
 
-  function cleanStrayMemoryChip() {
-    document.querySelectorAll("a, button, div").forEach((el) => {
+  function keepMemoryLinkBesideHero() {
+    // 清掉內容區誤插的「記憶大考驗」方塊
+    document.querySelectorAll("div, section, p, a, button").forEach((el) => {
       if (el.classList.contains("nav-memory-link") || el.id === "xmas-topbar-memory-link") return;
       if (el.closest("header, nav, .ac-console-bar, .nav-bar, #acConsoleNav")) return;
       const t = (el.textContent || "").trim();
       if (t === "記憶大考驗" && el.children.length === 0) {
         const r = el.getBoundingClientRect();
-        if (r.height > 0 && r.height < 90 && r.top > 80 && r.top < 420) {
-          el.remove();
-        }
+        if (r.height > 0 && r.height < 90 && r.top > 80 && r.top < 420) el.remove();
       }
     });
-  }
 
-  // 每次「已開出數量」變動後 600ms 做一次硬解鎖
-  let lastCount = "";
-  let timer = null;
-  const obs = new MutationObserver(() => {
-    cleanStrayMemoryChip();
-    const el = document.getElementById(DRAW_COUNT_ID);
-    const cur = el ? (el.textContent || "").trim() : "";
-    if (cur && cur !== lastCount) {
-      lastCount = cur;
-      clearTimeout(timer);
-      timer = setTimeout(hardResetDrawButton, 600);
+    const heroBtn = Array.from(document.querySelectorAll("button, a")).find(
+      (el) => (el.textContent || "").trim() === "主視覺看板"
+    );
+    if (!heroBtn || !heroBtn.parentElement) return;
+
+    let memLink = document.querySelector(".nav-memory-link");
+    if (!memLink) {
+      memLink = document.createElement("a");
+      memLink.className = "nav-memory-link ac-console-btn";
+      memLink.textContent = "記憶大考驗";
     }
-  });
-  if (document.body) {
-    obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+    memLink.href = GAME_URL;
+    memLink.target = "_blank";
+    memLink.rel = "noopener noreferrer";
+    if (memLink.parentElement !== heroBtn.parentElement || memLink.previousElementSibling !== heroBtn) {
+      heroBtn.insertAdjacentElement("afterend", memLink);
+    }
   }
 
-  // 點擊「開始選號」後若 4.5s 仍鎖定，強制解鎖
+  // 每次抽號點擊記錄起算時間；若轉盤結算後超過 4 秒仍鎖定則強制解鎖
   document.addEventListener("click", (e) => {
-    const btn = e.target && e.target.closest ? e.target.closest("#" + START_BTN_ID) : null;
+    const btn = e.target && e.target.closest ? e.target.closest("#" + START_ID) : null;
     if (!btn) return;
-    clearTimeout(timer);
-    timer = setTimeout(hardResetDrawButton, 4500);
-  }, true);
-
-  // 緊急救援快捷鍵：Ctrl/Cmd + Shift + U 或 F9
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "F9" || ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "u")) {
-      e.preventDefault();
-      hardResetDrawButton();
-    }
-  }, true);
-
-  // 暴露給 Console 隨時手動呼叫
-  window.acForceUnlockBingo = hardResetDrawButton;
-
-  setInterval(() => {
-    cleanStrayMemoryChip();
-    const btn = document.getElementById(START_BTN_ID);
-    if (btn && (btn.disabled || btn.getAttribute("aria-disabled") === "true")) {
-      if (!btn.dataset.lockStart) btn.dataset.lockStart = String(Date.now());
-      else if (Date.now() - Number(btn.dataset.lockStart) > 4500) {
-        delete btn.dataset.lockStart;
-        hardResetDrawButton();
+    window.__acBingoInDraw = Date.now();
+    setTimeout(() => {
+      const cur = document.getElementById(START_ID);
+      if (cur && (cur.disabled || cur.getAttribute("aria-disabled") === "true")) {
+        forceRecoverDraw();
       }
-    } else if (btn) {
-      delete btn.dataset.lockStart;
+    }, 4500);
+  }, true);
+
+  let lastCount = "";
+  setInterval(() => {
+    keepMemoryLinkBesideHero();
+    const countEl = document.getElementById(COUNT_ID);
+    const curCount = countEl ? (countEl.textContent || "").trim() : "";
+    const btn = document.getElementById(START_ID);
+    if (curCount && curCount !== lastCount) {
+      lastCount = curCount;
+      setTimeout(forceRecoverDraw, 500);
+    } else if (btn && (btn.disabled || btn.getAttribute("aria-disabled") === "true")) {
+      if (!window.__acBingoLockAt) window.__acBingoLockAt = Date.now();
+      else if (Date.now() - window.__acBingoLockAt > 5000) {
+        window.__acBingoLockAt = 0;
+        forceRecoverDraw();
+      }
+    } else {
+      window.__acBingoLockAt = 0;
     }
   }, 1000);
+
+  window.acForceUnlockBingo = forceRecoverDraw;
 })();
 </script>
 </body>
