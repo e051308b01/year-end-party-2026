@@ -1205,5 +1205,169 @@
   }, true);
 })();
 </script>
+<script id="ac-bingo-sfx-runtime">
+(() => {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return;
+
+  let ctx = null;
+  let muted = false;
+  let lastTickAt = 0;
+
+  function ensureCtx() {
+    if (!ctx) ctx = new AudioCtx();
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    return ctx;
+  }
+
+  // 右上角新增音效開關按鈕
+  const headerActions = document.querySelector("header .actions") || document.querySelector("header");
+  if (headerActions && !document.getElementById("acSfxToggleBtn")) {
+    const btn = document.createElement("button");
+    btn.id = "acSfxToggleBtn";
+    btn.type = "button";
+    btn.className = "btn";
+    btn.textContent = "音效：開";
+    btn.addEventListener("click", () => {
+      muted = !muted;
+      btn.textContent = muted ? "音效：關" : "音效：開";
+      if (!muted) {
+        ensureCtx();
+        playTick(true);
+      }
+    });
+    headerActions.prepend(btn);
+  }
+
+  // 選號中的短促跳動聲
+  function playTick(force = false) {
+    if (muted && !force) return;
+    const nowMs = performance.now();
+    if (!force && nowMs - lastTickAt < 58) return;
+    lastTickAt = nowMs;
+
+    const ac = ensureCtx();
+    const t = ac.currentTime;
+
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(760 + Math.random() * 140, t);
+    osc.frequency.exponentialRampToValueAtTime(340, t + 0.045);
+
+    gain.gain.setValueAtTime(0.001, t);
+    gain.gain.linearRampToValueAtTime(0.11, t + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.055);
+
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(t);
+    osc.stop(t + 0.06);
+  }
+
+  // 選到號碼：清脆有力（鐘聲泛音 + 短促低頻 punch + 上揚和弦）
+  function playHit() {
+    if (muted) return;
+    const ac = ensureCtx();
+    const t = ac.currentTime;
+
+    // 1. 清脆打擊瞬態
+    const clickOsc = ac.createOscillator();
+    const clickGain = ac.createGain();
+    clickOsc.type = "sine";
+    clickOsc.frequency.setValueAtTime(210, t);
+    clickOsc.frequency.exponentialRampToValueAtTime(68, t + 0.12);
+    clickGain.gain.setValueAtTime(0.28, t);
+    clickGain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+    clickOsc.connect(clickGain);
+    clickGain.connect(ac.destination);
+    clickOsc.start(t);
+    clickOsc.stop(t + 0.15);
+
+    // 2. 清脆鐘聲三和弦（C6 -> G6 -> C7）
+    const notes = [
+      { f: 1046.5, delay: 0.00, dur: 0.34, vol: 0.16 },
+      { f: 1567.98, delay: 0.055, dur: 0.38, vol: 0.14 },
+      { f: 2093.0, delay: 0.11, dur: 0.52, vol: 0.15 }
+    ];
+    for (const n of notes) {
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(n.f, t + n.delay);
+
+      g.gain.setValueAtTime(0.0001, t + n.delay);
+      g.gain.linearRampToValueAtTime(n.vol, t + n.delay + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + n.delay + n.dur);
+
+      osc.connect(g);
+      g.connect(ac.destination);
+      osc.start(t + n.delay);
+      osc.stop(t + n.delay + n.dur + 0.03);
+    }
+  }
+
+  // 1. 開始選號 / 翻牌時解鎖並播放 tick
+  document.getElementById("startDrawBtn")?.addEventListener("click", () => {
+    ensureCtx();
+    playTick(true);
+  }, true);
+
+  document.getElementById("modeSubArea")?.addEventListener("click", (e) => {
+    if (e.target.closest(".flip-card")) {
+      ensureCtx();
+      playTick(true);
+    }
+  }, true);
+
+  // 2. 監聽選號中跳動（轉盤中心數字、跑馬燈、結果球變化）
+  const watchTargets = [
+    document.getElementById("wheelCenterNum"),
+    document.getElementById("resultBalls"),
+    document.getElementById("modeSubArea")
+  ].filter(Boolean);
+
+  let isDrawingActive = false;
+  let lastSnapshot = "";
+  let settleTimer = null;
+
+  const observer = new MutationObserver(() => {
+    const snap = watchTargets.map(n => n.textContent || "").join("|");
+    if (snap === lastSnapshot) return;
+    lastSnapshot = snap;
+
+    const statusText = document.getElementById("statusText")?.textContent || "";
+    const drawingNow = /進行中|翻開|旋轉|滾動/.test(statusText) || document.getElementById("startDrawBtn")?.disabled;
+    if (drawingNow) {
+      isDrawingActive = true;
+      playTick(false);
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(() => {
+        if (isDrawingActive) {
+          isDrawingActive = false;
+          playHit();
+        }
+      }, 280);
+    }
+  });
+
+  watchTargets.forEach(n => observer.observe(n, { childList: true, subtree: true, characterData: true }));
+
+  // 3. 紀錄表新增一筆時也確保播放清脆定格音（防漏）
+  const historyBody = document.getElementById("historyBody");
+  if (historyBody) {
+    let prevRows = historyBody.querySelectorAll("tr").length;
+    new MutationObserver(() => {
+      const curRows = historyBody.querySelectorAll("tr").length;
+      if (curRows > prevRows) {
+        isDrawingActive = false;
+        clearTimeout(settleTimer);
+        playHit();
+      }
+      prevRows = curRows;
+    }).observe(historyBody, { childList: true });
+  }
+})();
+</script>
 </body>
 </html>
