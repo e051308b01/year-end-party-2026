@@ -4689,5 +4689,98 @@ const CLEAN_GROUPS={"管理組": ["翁美慧", "林羽婕", "張嘉琳"], "研�
 })();
 </script>
 
+
+<script id="sync-memory-to-scoreboard">
+(function() {
+  const KEY_SCORES = "ac_v20_final_scores";
+  const KEY_SETTLED = "ac_v20_settled_flag";
+
+  function readJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw !== null) return JSON.parse(raw);
+    } catch (e) {}
+    return fallback;
+  }
+
+  function applyMemoryScores(force) {
+    const settled = Boolean(readJson(KEY_SETTLED, false));
+    const scores = readJson(KEY_SCORES, null);
+    if (!Array.isArray(scores) || scores.length < 6) return;
+    if (!settled && !force) return;
+
+    // 找出標題包含「記憶大考驗」的欄位索引
+    const tables = Array.from(document.querySelectorAll("table"));
+    for (const table of tables) {
+      const headers = Array.from(table.querySelectorAll("thead th, tr:first-child th, tr:first-child td"));
+      const colIdx = headers.findIndex(th => (th.textContent || "").includes("記憶大考驗"));
+      if (colIdx === -1) continue;
+
+      const rows = Array.from(table.querySelectorAll("tbody tr"));
+      let updated = 0;
+
+      rows.forEach((tr) => {
+        const text = (tr.textContent || "").toUpperCase();
+        let teamIdx = -1;
+        for (let t = 1; t <= 6; t++) {
+          if (text.includes("TEAM 0" + t) || text.includes("TEAM " + t)) {
+            teamIdx = t - 1;
+            break;
+          }
+        }
+        if (teamIdx === -1) return;
+
+        const cells = Array.from(tr.querySelectorAll("td"));
+        const targetCell = cells[colIdx];
+        if (!targetCell) return;
+
+        const val = String(Number(scores[teamIdx]) || 0);
+        const input = targetCell.querySelector("input");
+        if (input) {
+          if (input.value !== val) {
+            input.value = val;
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+            input.dispatchEvent(new Event("change", { bubbles: true }));
+            updated++;
+          }
+        } else {
+          if ((targetCell.textContent || "").trim() !== val) {
+            targetCell.textContent = val;
+            updated++;
+          }
+        }
+      });
+
+      if (updated > 0) {
+        console.log("[sync-memory] 已同步記憶大考驗分數至計分表:", scores);
+      }
+      break;
+    }
+  }
+
+  // 頁面載入完成後同步一次
+  setTimeout(() => applyMemoryScores(false), 500);
+  setTimeout(() => applyMemoryScores(false), 1200);
+
+  // 監聽其他分頁（memory_game.html）寫入 localStorage 時即時同步
+  window.addEventListener("storage", (e) => {
+    if (e.key === KEY_SCORES || e.key === KEY_SETTLED) {
+      applyMemoryScores(true);
+    }
+  });
+
+  // 切換分頁或點擊「遊戲結果紀錄表」按鈕時自動同步
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) applyMemoryScores(false);
+  });
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button, a");
+    if (btn && (btn.textContent || "").includes("紀錄表")) {
+      setTimeout(() => applyMemoryScores(false), 150);
+    }
+  }, true);
+})();
+</script>
+
 </body>
 </html>
