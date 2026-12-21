@@ -671,16 +671,6 @@
   }
 </style>
 
-<style id="memory-nav-static-style">
-  header .nav-memory-link, nav .nav-memory-link, .ac-console-bar .nav-memory-link, .nav-memory-link {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    white-space: nowrap !important;
-    text-decoration: none !important;
-    vertical-align: middle !important;
-  }
-</style>
 </head>
 <body>
 
@@ -1073,8 +1063,7 @@
 
 <div class="ac-game-console-bar" id="acGameConsoleBar" role="toolbar" aria-label="115 尾牙遊戲控制台">
   <button type="button" class="ac-console-btn is-active" data-ac-key="hero">主視覺看板</button>
-  
-  <a href="./memory_game.html" class="nav-memory-link ac-console-btn" target="_blank" rel="noopener noreferrer">記憶大考驗</a>
+<a href="./memory_game.html" class="nav-memory-link ac-console-btn" target="_blank" rel="noopener noreferrer">記憶大考驗</a>
   
   
   
@@ -2901,7 +2890,14 @@ const CLEAN_GROUPS={"管理組": ["翁美慧", "林羽婕", "張嘉琳"], "研�
     });
   }
 
-  function runComputerDraw() {
+  
+function __acForceUnlockDraw() {
+  try { if (typeof state !== "undefined" && state) { state.spinning = false; state.flipSelecting = false; } } catch (e) {}
+  const b = document.getElementById("acBingoStartDrawBtn");
+  if (b) { b.disabled = false; b.removeAttribute("aria-disabled"); b.style.pointerEvents = "auto"; }
+}
+
+function runComputerDraw() {
     if (state.spinning) return;
     if (state.mode === "manual") return;
     if (state.mode === "flip") {
@@ -4949,33 +4945,37 @@ const CLEAN_GROUPS={"管理組": ["翁美慧", "林羽婕", "張嘉琳"], "研�
 
 
 
-<script id="fix-bingo-state-machine">
+<script id="ac-final-stability">
 (function() {
-  let spinSince = 0;
-  function checkSpinStuck() {
-    const btn = document.getElementById("acBingoStartDrawBtn");
-    const isDisabled = Boolean(btn && (btn.disabled || btn.getAttribute("aria-disabled") === "true"));
-    if (isDisabled) {
-      if (!spinSince) spinSince = Date.now();
-      else if (Date.now() - spinSince > 9000) {
-        try {
-          if (typeof state !== "undefined" && state) {
-            state.spinning = false;
-            state.flipSelecting = false;
-          }
-        } catch (e) {}
-        if (btn) {
-          btn.disabled = false;
-          btn.removeAttribute("aria-disabled");
-          btn.style.pointerEvents = "auto";
+  function cleanStrayMemoryBar() {
+    document.querySelectorAll("div, section, p, a, button").forEach((el) => {
+      if (el.closest("header, nav, .ac-console-bar, .nav-bar, #acConsoleNav")) return;
+      const t = (el.textContent || "").trim();
+      if (t === "記憶大考驗" && el.children.length === 0) {
+        const r = el.getBoundingClientRect();
+        if (r.height > 0 && r.height < 90 && r.top > 80 && r.top < 360) {
+          el.remove();
         }
-        spinSince = 0;
+      }
+    });
+  }
+
+  let stuckAt = 0;
+  setInterval(() => {
+    cleanStrayMemoryBar();
+    const btn = document.getElementById("acBingoStartDrawBtn");
+    if (!btn) return;
+    const locked = btn.disabled || btn.getAttribute("aria-disabled") === "true";
+    if (locked) {
+      if (!stuckAt) stuckAt = Date.now();
+      else if (Date.now() - stuckAt > 6500 && typeof __acForceUnlockDraw === "function") {
+        __acForceUnlockDraw();
+        stuckAt = 0;
       }
     } else {
-      spinSince = 0;
+      stuckAt = 0;
     }
-  }
-  setInterval(checkSpinStuck, 1500);
+  }, 1200);
 })();
 </script>
 </body>
