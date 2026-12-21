@@ -927,6 +927,29 @@
     overflow: hidden !important;
   }
 </style>
+<style id="ac-led-fs-v3-css">
+  :fullscreen .tree-hero-stage,
+  :fullscreen .ac-hero-dark-box,
+  :-webkit-full-screen .tree-hero-stage,
+  :-webkit-full-screen .ac-hero-dark-box {
+    padding-top: 56px !important;
+    padding-bottom: 24px !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  :fullscreen .tree-card,
+  :fullscreen .art-card,
+  :fullscreen .ornament,
+  :-webkit-full-screen .tree-card,
+  :-webkit-full-screen .art-card,
+  :-webkit-full-screen .ornament {
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45) !important;
+    filter: none !important;
+  }
+</style>
 </head>
 <body>
 
@@ -5600,6 +5623,46 @@ function runComputerDraw() {
   window.addEventListener("resize", () => {
     if (document.fullscreenElement || document.webkitFullscreenElement) applyFsLayout();
   });
+})();
+</script>
+<script id="ac-led-fs-v3-js">
+(() => {
+  // 僅允許真實使用者手勢呼叫 requestFullscreen，避免自動觸發報錯
+  let lastUserGestureTs = 0;
+  const markGesture = () => { lastUserGestureTs = performance.now(); };
+  ["pointerdown", "keydown", "click"].forEach((ev) => {
+    window.addEventListener(ev, markGesture, { capture: true, passive: true });
+  });
+
+  function guardFullscreen(proto) {
+    if (!proto || typeof proto.requestFullscreen !== "function" || proto.requestFullscreen._acGuarded) return;
+    const orig = proto.requestFullscreen;
+    const guarded = function(...args) {
+      if (performance.now() - lastUserGestureTs > 2500) {
+        return Promise.resolve();
+      }
+      return orig.apply(this, args);
+    };
+    guarded._acGuarded = true;
+    proto.requestFullscreen = guarded;
+  }
+  guardFullscreen(Element.prototype);
+  guardFullscreen(HTMLElement.prototype);
+
+  // 全螢幕時微調樹形垂直位移，讓頂部星星避開 Esc 提示列
+  function adjustFsVertical() {
+    const fs = document.fullscreenElement || document.webkitFullscreenElement || null;
+    const scenes = document.querySelectorAll(".tree-hero-stage .tree-scene, .ac-hero-dark-box .tree-scene");
+    scenes.forEach((sc) => {
+      if (fs) {
+        sc.style.setProperty("margin-top", "28px", "important");
+      } else {
+        sc.style.removeProperty("margin-top");
+      }
+    });
+  }
+  document.addEventListener("fullscreenchange", () => setTimeout(adjustFsVertical, 80));
+  document.addEventListener("webkitfullscreenchange", () => setTimeout(adjustFsVertical, 80));
 })();
 </script>
 </body>
