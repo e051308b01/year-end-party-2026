@@ -39,7 +39,6 @@
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
     .btn.gold { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .btn.green { background: var(--green); color: #fff; border-color: var(--green); }
 
     main { max-width: 1380px; margin: 20px auto 56px; padding: 0 18px; display: grid; gap: 18px; }
     .panel {
@@ -84,18 +83,59 @@
     .wheel-hub small { font-size: 10px; color: #fde68a; }
     .wheel-hub strong { font-size: 14px; line-height: 1.15; word-break: break-all; }
 
+    /* 單格滾輪視窗 */
+    .reel-viewport {
+      position: relative;
+      width: 100%;
+      height: 112px;
+      overflow: hidden;
+      border-radius: 14px;
+      background: #0b1220;
+      border: 2px solid #f59e0b;
+      box-shadow: inset 0 0 28px rgba(0,0,0,0.65);
+    }
+    .reel-viewport::before,
+    .reel-viewport::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0;
+      height: 28px;
+      z-index: 3;
+      pointer-events: none;
+    }
+    .reel-viewport::before { top: 0; background: linear-gradient(to bottom, #0b1220, transparent); }
+    .reel-viewport::after { bottom: 0; background: linear-gradient(to top, #0b1220, transparent); }
+    .reel-track {
+      display: flex;
+      flex-direction: column;
+      will-change: transform;
+    }
+    .reel-cell {
+      height: 112px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 18px;
+      text-align: center;
+      color: #fef3c7;
+      font-size: 20px;
+      font-weight: 800;
+    }
+    .reel-cell small { font-size: 12px; color: #fbbf24; margin-top: 4px; font-weight: 600; }
+
     .prize-marquee {
-      width: 100%; max-height: 250px; overflow-y: auto; display: grid; gap: 8px; padding-right: 4px;
+      width: 100%; max-height: 230px; overflow-y: auto; display: grid; gap: 8px; padding-right: 4px;
     }
     .prize-item {
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,0.08);
-      border: 1px solid rgba(255,255,255,0.16); font-size: 14px;
+      padding: 9px 12px; border-radius: 10px; background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.16); font-size: 13px;
     }
-    .prize-item.is-rolling { background: rgba(245, 158, 11, 0.25); border-color: #fbbf24; }
     .prize-item.is-picked { background: #fef3c7; color: #111827; border-color: #f59e0b; font-weight: 800; }
     .prize-item.is-empty { opacity: 0.42; }
-    .qty-input { width: 58px; text-align: center; padding: 4px 6px; font-weight: 700; }
+    .qty-input { width: 56px; text-align: center; padding: 4px 6px; font-weight: 700; }
 
     .step-banner {
       margin-top: 12px; padding: 12px 14px; border-radius: 12px;
@@ -108,6 +148,40 @@
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     th, td { padding: 10px; border-bottom: 1px solid var(--line); text-align: left; }
     th { color: var(--muted); }
+
+    /* 執行時滿版舞台 */
+    #fullStage {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: radial-gradient(circle at 50% 35%, #273c5e, #090e17 82%);
+      color: #fff;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      padding: 32px;
+    }
+    #fullStage.is-open { display: flex; }
+    .full-title { font-size: 32px; font-weight: 800; color: #fde68a; letter-spacing: 0.04em; text-align: center; }
+    .full-sub { font-size: 20px; color: #e2e8f0; text-align: center; }
+    .full-wheel-wrap { position: relative; width: min(64vw, 520px); height: min(64vw, 520px); display: grid; place-items: center; }
+    .full-wheel-wrap .pointer {
+      top: -18px; border-left-width: 22px; border-right-width: 22px; border-top-width: 42px;
+    }
+    .full-wheel-wrap .wheel-hub { width: 132px; height: 132px; border-width: 5px; }
+    .full-wheel-wrap .wheel-hub strong { font-size: 26px; }
+    .full-reel-box { width: min(92vw, 880px); display: grid; gap: 16px; }
+    .full-reel-box .reel-viewport { height: 180px; border-width: 3px; border-radius: 20px; }
+    .full-reel-box .reel-cell { height: 180px; font-size: 34px; padding: 0 28px; }
+    .full-reel-box .reel-cell small { font-size: 18px; margin-top: 8px; }
+    .full-actions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+    .full-btn {
+      padding: 13px 26px; border-radius: 12px; border: 2px solid #fbbf24;
+      background: #111827; color: #fde68a; font-size: 18px; font-weight: 800; cursor: pointer;
+    }
+    .full-btn.primary { background: #f59e0b; color: #111827; }
   </style>
 </head>
 <body>
@@ -141,12 +215,12 @@
           </label>
         </div>
         <div class="group">
-          <button class="btn primary" id="spinNameBtn" type="button">1. 轉動人名轉盤</button>
-          <button class="btn gold" id="spinPrizeBtn" type="button" disabled>2. 抽獎品選單</button>
+          <button class="btn primary" id="spinNameBtn" type="button">1. 轉動人名轉盤（滿版）</button>
+          <button class="btn gold" id="spinPrizeBtn" type="button" disabled>2. 抽獎品選單（滿版）</button>
         </div>
       </div>
       <div class="step-banner">
-        <span id="stepStatus">步驟 1：按下「轉動人名轉盤」抽出幸運夥伴</span>
+        <span id="stepStatus">步驟 1：按下「1. 轉動人名轉盤」抽出幸運夥伴</span>
         <span class="winner-highlight" id="currentPair">目前配對：尚未抽出</span>
       </div>
     </section>
@@ -158,7 +232,7 @@
           <span class="pill" id="namePoolCount">可抽 35 人</span>
         </div>
         <div class="wheel-stage">
-          <div class="wheel-wrap">
+          <div class="wheel-wrap" id="miniWheelWrap">
             <div class="pointer"></div>
             <div class="wheel" id="nameWheel"></div>
             <div class="wheel-hub">
@@ -171,10 +245,13 @@
 
       <article class="panel">
         <div class="box-head">
-          <div class="box-title">獎品選單（可手動調整剩餘份數）</div>
+          <div class="box-title">獎品單格滾輪 × 庫存選單</div>
           <span class="pill" id="prizeTotalCount">剩餘 35 份</span>
         </div>
         <div class="wheel-stage" style="align-content:start;">
+          <div class="reel-viewport" id="miniReelViewport">
+            <div class="reel-track" id="miniReelTrack"></div>
+          </div>
           <div class="prize-marquee" id="prizeList"></div>
         </div>
       </article>
@@ -193,6 +270,17 @@
       </table>
     </section>
   </main>
+
+  <!-- 滿版抽獎舞台 -->
+  <div id="fullStage" aria-live="polite">
+    <div class="full-title" id="fullTitle">人名俄羅斯轉盤</div>
+    <div class="full-sub" id="fullSub">準備中...</div>
+    <div id="fullContent"></div>
+    <div class="full-actions">
+      <button class="full-btn primary" id="fullNextBtn" type="button" style="display:none;">2. 抽獎品選單</button>
+      <button class="full-btn" id="fullCloseBtn" type="button">返回主畫面</button>
+    </div>
+  </div>
 
   <script>
     (() => {
@@ -229,8 +317,7 @@
         selectedPrize: null,
         records: [],
         wheelDeg: 0,
-        busy: false,
-        activeNames: []
+        busy: false
       };
 
       const el = {
@@ -244,12 +331,19 @@
         nameWheel: document.getElementById("nameWheel"),
         nameHubText: document.getElementById("nameHubText"),
         namePoolCount: document.getElementById("namePoolCount"),
+        miniReelTrack: document.getElementById("miniReelTrack"),
         prizeList: document.getElementById("prizeList"),
         prizeTotalCount: document.getElementById("prizeTotalCount"),
         recordsBody: document.getElementById("recordsBody"),
         winnerCountPill: document.getElementById("winnerCountPill"),
         exportCsvBtn: document.getElementById("exportCsvBtn"),
-        resetWinnersBtn: document.getElementById("resetWinnersBtn")
+        resetWinnersBtn: document.getElementById("resetWinnersBtn"),
+        fullStage: document.getElementById("fullStage"),
+        fullTitle: document.getElementById("fullTitle"),
+        fullSub: document.getElementById("fullSub"),
+        fullContent: document.getElementById("fullContent"),
+        fullNextBtn: document.getElementById("fullNextBtn"),
+        fullCloseBtn: document.getElementById("fullCloseBtn")
       };
 
       function initStock() {
@@ -266,13 +360,8 @@
         return state.noRepeat ? base.filter(n => !state.wonNames.has(n)) : base;
       }
 
-      function renderNameWheel(names) {
-        state.activeNames = names;
-        el.namePoolCount.textContent = `可抽 ${names.length} 人`;
-        if (!names.length) {
-          el.nameWheel.innerHTML = `<svg viewBox="0 0 290 290" width="100%" height="100%"><circle cx="145" cy="145" r="140" fill="#334155"/></svg>`;
-          return;
-        }
+      function buildWheelSvg(names) {
+        if (!names.length) return `<svg viewBox="0 0 290 290" width="100%" height="100%"><circle cx="145" cy="145" r="140" fill="#334155"/></svg>`;
         const cx = 145, cy = 145, r = 141, rText = 104;
         const step = 360 / names.length;
         const colors = ["#b91c1c","#d97706","#15803d","#1d4ed8","#7c3aed","#be123c","#0f766e"];
@@ -291,20 +380,24 @@
             <text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" fill="#fff" font-size="${names.length > 24 ? 9.5 : 12}" font-weight="800" text-anchor="middle" dominant-baseline="central" transform="rotate(${(i*step).toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)})">${label}</text>
           `;
         });
-        el.nameWheel.innerHTML = `<svg viewBox="0 0 290 290" width="100%" height="100%">${parts.join("")}</svg>`;
+        return `<svg viewBox="0 0 290 290" width="100%" height="100%">${parts.join("")}</svg>`;
       }
 
-      function renderPrizeList(highlightId = null, rollingId = null) {
+      function renderNameWheel(names) {
+        el.namePoolCount.textContent = `可抽 ${names.length} 人`;
+        el.nameWheel.innerHTML = buildWheelSvg(names);
+      }
+
+      function renderPrizeList(highlightId = null) {
         let total = 0;
         el.prizeList.innerHTML = PRIZES_BASE.map(p => {
           const qty = state.prizeStock[p.id] ?? 0;
           total += qty;
           const cls = ["prize-item"];
           if (qty <= 0) cls.push("is-empty");
-          if (rollingId === p.id) cls.push("is-rolling");
           if (highlightId === p.id) cls.push("is-picked");
           return `
-            <div class="${cls.join(" ")}" data-pid="${p.id}">
+            <div class="${cls.join(" ")}">
               <span>${p.name}</span>
               <input class="qty-input" type="number" min="0" max="99" value="${qty}" data-qty-id="${p.id}" />
             </div>
@@ -315,7 +408,7 @@
           inp.addEventListener("change", () => {
             const id = inp.dataset.qtyId;
             state.prizeStock[id] = Math.max(0, parseInt(inp.value, 10) || 0);
-            renderPrizeList(state.selectedPrize?.id || null, null);
+            renderPrizeList(state.selectedPrize?.id || null);
           });
         });
       }
@@ -327,7 +420,7 @@
         `).join("") || `<tr><td colspan="4" style="color:var(--muted);">尚無配對紀錄</td></tr>`;
       }
 
-      function spinNameWheel() {
+      function spinNameWheelFull() {
         if (state.busy) return;
         const candidates = getNameCandidates();
         if (!candidates.length) return alert("沒有可抽的人名了！");
@@ -335,7 +428,20 @@
         state.busy = true;
         el.spinNameBtn.disabled = true;
         el.spinPrizeBtn.disabled = true;
-        el.stepStatus.textContent = "人名俄羅斯轉盤高速旋轉中...";
+        el.fullNextBtn.style.display = "none";
+        el.fullStage.classList.add("is-open");
+        el.fullTitle.textContent = "人名俄羅斯轉盤";
+        el.fullSub.textContent = "高速旋轉中，等待指針停下...";
+        el.fullContent.innerHTML = `
+          <div class="full-wheel-wrap">
+            <div class="pointer"></div>
+            <div class="wheel" id="fullWheel">${buildWheelSvg(candidates)}</div>
+            <div class="wheel-hub">
+              <small>WINNER</small>
+              <strong id="fullHubText">--</strong>
+            </div>
+          </div>
+        `;
 
         const idx = Math.floor(Math.random() * candidates.length);
         const winner = candidates[idx];
@@ -344,28 +450,38 @@
         const currentMod = ((state.wheelDeg % 360) + 360) % 360;
         const delta = (desiredMod - currentMod + 360) % 360;
         state.wheelDeg += 360 * 6 + delta;
-        el.nameWheel.style.transform = `rotate(${state.wheelDeg}deg)`;
+
+        const fullWheel = document.getElementById("fullWheel");
+        const fullHub = document.getElementById("fullHubText");
+        requestAnimationFrame(() => {
+          fullWheel.style.transform = `rotate(${state.wheelDeg}deg)`;
+          el.nameWheel.style.transform = `rotate(${state.wheelDeg}deg)`;
+        });
 
         let tick = 0;
         const iv = setInterval(() => {
           tick++;
-          el.nameHubText.textContent = candidates[tick % candidates.length];
+          const cur = candidates[tick % candidates.length];
+          fullHub.textContent = cur;
+          el.nameHubText.textContent = cur;
           if (tick >= 24) {
             clearInterval(iv);
+            fullHub.textContent = winner;
             el.nameHubText.textContent = winner;
             state.selectedName = winner;
             state.selectedPrize = null;
             state.busy = false;
             el.spinNameBtn.disabled = false;
             el.spinPrizeBtn.disabled = false;
-            el.stepStatus.textContent = `已抽出「${winner}」！請按「2. 抽獎品選單」`;
+            el.fullSub.textContent = `幸運得主：${winner}！可按下方按鈕抽獎品選單`;
+            el.fullNextBtn.style.display = "inline-flex";
+            el.stepStatus.textContent = `已抽出「${winner}」！請按「2. 抽獎品選單（滿版）」`;
             el.currentPair.textContent = `目前配對：${winner}  →  待抽獎品`;
-            renderPrizeList(null, null);
           }
         }, 125);
       }
 
-      function spinPrizeMenu() {
+      function spinPrizeReelFull() {
         if (state.busy || !state.selectedName) return;
         const available = PRIZES_BASE.filter(p => (state.prizeStock[p.id] ?? 0) > 0);
         if (!available.length) return alert("獎品選單已全數抽完！");
@@ -373,40 +489,85 @@
         state.busy = true;
         el.spinNameBtn.disabled = true;
         el.spinPrizeBtn.disabled = true;
-        el.stepStatus.textContent = `為「${state.selectedName}」跑獎品選單中...`;
+        el.fullNextBtn.style.display = "none";
+        el.fullStage.classList.add("is-open");
+        el.fullTitle.textContent = `為「${state.selectedName}」抽獎品`;
+        el.fullSub.textContent = "獎品滾輪向前滾動中...";
 
-        let tick = 0;
+        // 建構向前滾動的序列（至少 3 圈 + 目標品項）
         const target = available[Math.floor(Math.random() * available.length)];
-        const iv = setInterval(() => {
-          tick++;
-          const cur = available[tick % available.length];
-          renderPrizeList(null, cur.id);
-          if (tick >= 22) {
-            clearInterval(iv);
-            state.prizeStock[target.id] = Math.max(0, (state.prizeStock[target.id] ?? 0) - 1);
-            state.selectedPrize = target;
-            state.wonNames.add(state.selectedName);
+        const sequence = [];
+        for (let r = 0; r < 3; r++) {
+          for (const p of available) sequence.push(p);
+        }
+        sequence.push(target);
 
-            const now = new Date(), p = (x) => String(x).padStart(2, "0");
-            const ts = `${now.getFullYear()}-${p(now.getMonth()+1)}-${p(now.getDate())} ${p(now.getHours())}:${p(now.getMinutes())}:${p(now.getSeconds())}`;
-            state.records.push({ seq: state.records.length + 1, name: state.selectedName, prize: target.name, time: ts });
+        const cellH = 180;
+        const miniCellH = 112;
+        const cellsHtml = sequence.map(p => `
+          <div class="reel-cell">
+            <span>${p.name}</span>
+            <small>剩餘 ${state.prizeStock[p.id] ?? 0} 份</small>
+          </div>
+        `).join("");
 
-            el.currentPair.textContent = `目前配對：${state.selectedName}  🎁  ${target.name}`;
-            el.stepStatus.textContent = "配對完成！可按「1. 轉動人名轉盤」抽下一位";
-            renderPrizeList(target.id, null);
-            renderRecords();
-            renderNameWheel(getNameCandidates());
-            state.busy = false;
-            el.spinNameBtn.disabled = false;
-          }
-        }, 90);
+        el.fullContent.innerHTML = `
+          <div class="full-reel-box">
+            <div class="reel-viewport">
+              <div class="reel-track" id="fullReelTrack">${cellsHtml}</div>
+            </div>
+          </div>
+        `;
+        el.miniReelTrack.innerHTML = cellsHtml;
+
+        const fullTrack = document.getElementById("fullReelTrack");
+        const targetOffset = (sequence.length - 1) * cellH;
+        const miniOffset = (sequence.length - 1) * miniCellH;
+
+        fullTrack.style.transition = "none";
+        fullTrack.style.transform = "translateY(0px)";
+        el.miniReelTrack.style.transition = "none";
+        el.miniReelTrack.style.transform = "translateY(0px)";
+
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            fullTrack.style.transition = "transform 2.6s cubic-bezier(0.12, 0.86, 0.22, 1)";
+            fullTrack.style.transform = `translateY(-${targetOffset}px)`;
+            el.miniReelTrack.style.transition = "transform 2.6s cubic-bezier(0.12, 0.86, 0.22, 1)";
+            el.miniReelTrack.style.transform = `translateY(-${miniOffset}px)`;
+          });
+        });
+
+        setTimeout(() => {
+          state.prizeStock[target.id] = Math.max(0, (state.prizeStock[target.id] ?? 0) - 1);
+          state.selectedPrize = target;
+          state.wonNames.add(state.selectedName);
+
+          const now = new Date(), pad = (x) => String(x).padStart(2, "0");
+          const ts = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+          state.records.push({ seq: state.records.length + 1, name: state.selectedName, prize: target.name, time: ts });
+
+          el.fullSub.textContent = `🎉 ${state.selectedName}  抽中  ${target.name}`;
+          el.currentPair.textContent = `目前配對：${state.selectedName}  🎁  ${target.name}`;
+          el.stepStatus.textContent = "配對完成！可繼續抽下一位";
+          renderPrizeList(target.id);
+          renderRecords();
+          renderNameWheel(getNameCandidates());
+          state.busy = false;
+          el.spinNameBtn.disabled = false;
+        }, 2700);
       }
 
       el.poolScopeSelect.addEventListener("change", () => { state.poolScope = el.poolScopeSelect.value; renderNameWheel(getNameCandidates()); });
       el.noRepeatCheck.addEventListener("change", () => { state.noRepeat = el.noRepeatCheck.checked; renderNameWheel(getNameCandidates()); });
-      el.prizePoolSelect.addEventListener("change", () => { state.prizePool = el.prizePoolSelect.value; initStock(); renderPrizeList(null, null); });
-      el.spinNameBtn.addEventListener("click", spinNameWheel);
-      el.spinPrizeBtn.addEventListener("click", spinPrizeMenu);
+      el.prizePoolSelect.addEventListener("change", () => { state.prizePool = el.prizePoolSelect.value; initStock(); renderPrizeList(null); });
+      el.spinNameBtn.addEventListener("click", spinNameWheelFull);
+      el.spinPrizeBtn.addEventListener("click", spinPrizeReelFull);
+      el.fullNextBtn.addEventListener("click", spinPrizeReelFull);
+      el.fullCloseBtn.addEventListener("click", () => {
+        if (state.busy) return;
+        el.fullStage.classList.remove("is-open");
+      });
 
       el.exportCsvBtn.addEventListener("click", () => {
         const rows = ["seq,winner,prize,time", ...state.records.map(r => `${r.seq},"${r.name}","${r.prize}","${r.time}"`)];
@@ -424,17 +585,19 @@
         state.selectedPrize = null;
         el.spinPrizeBtn.disabled = true;
         el.nameHubText.textContent = "--";
+        el.miniReelTrack.innerHTML = "";
+        el.miniReelTrack.style.transform = "translateY(0px)";
         el.currentPair.textContent = "目前配對：尚未抽出";
-        el.stepStatus.textContent = "步驟 1：按下「轉動人名轉盤」抽出幸運夥伴";
+        el.stepStatus.textContent = "步驟 1：按下「1. 轉動人名轉盤（滿版）」抽出幸運夥伴";
         initStock();
-        renderPrizeList(null, null);
+        renderPrizeList(null);
         renderRecords();
         renderNameWheel(getNameCandidates());
       });
 
       initStock();
       renderNameWheel(getNameCandidates());
-      renderPrizeList(null, null);
+      renderPrizeList(null);
       renderRecords();
     })();
   </script>
