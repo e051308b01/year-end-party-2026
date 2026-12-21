@@ -2950,26 +2950,56 @@ function runComputerDraw() {
         if (svg) svg.style.transform = `rotate(${state.wheelDeg}deg) translateZ(0)`;
       }));
       let tick = 0;
-      const cTimer = setInterval(() => {
-        tick++;
-        const cNum = document.getElementById("acBingoWheelCenterNum");
-        if (cNum) cNum.textContent = tick >= 17 ? String(targetNum) : String(state.wheelSlices[tick % 12]);
-        if (tick >= 18) { clearInterval(cTimer); finishDraw(); }
-      }, 115);
+  if (window.__acWheelTimer) { clearInterval(window.__acWheelTimer); window.__acWheelTimer = null; }
+  window.__acWheelTimer = setInterval(() => {
+    tick++;
+    try {
+      const cNum = document.getElementById("acBingoWheelCenterNum");
+      if (cNum) cNum.textContent = tick >= 17 ? String(targetNum) : String(state.wheelSlices[tick % 12]);
+    } catch (e) {}
+    if (tick >= 18) {
+      clearInterval(window.__acWheelTimer);
+      window.__acWheelTimer = null;
+      try {
+        finishDraw();
+      } catch (e) {
+        console.error("[bingo wheel finishDraw error]", e);
+      } finally {
+        try { if (typeof state !== "undefined" && state) { state.spinning = false; state.flipSelecting = false; } } catch (e) {}
+        const b = document.getElementById("acBingoStartDrawBtn");
+        if (b) { b.disabled = false; b.removeAttribute("aria-disabled"); b.style.pointerEvents = "auto"; }
+      }
+    }
+  }, 115);
     } else {
       renderStageContent();
       let step = 0;
-      const timer = setInterval(() => {
-        step++;
-        const slotEls = document.querySelectorAll("#acBingoMarqueeStrip .ac-bingo-slot-ball");
-        slotEls.forEach((el, idx) => {
-          if (idx < picked.length) {
-            const tempNum = step >= 15 ? picked[idx] : (Math.floor(Math.random() * 75) + 1);
-            el.innerHTML = `<div class="ac-bingo-slot-col">${safeColLetter(tempNum)}</div><div class="ac-bingo-slot-num">${tempNum}</div>`;
-          }
-        });
-        if (step >= 15) { clearInterval(timer); finishDraw(); }
-      }, 75);
+  if (window.__acMarqueeTimer) { clearInterval(window.__acMarqueeTimer); window.__acMarqueeTimer = null; }
+  window.__acMarqueeTimer = setInterval(() => {
+    step++;
+    try {
+      const slotEls = document.querySelectorAll("#acBingoMarqueeStrip .ac-bingo-slot-ball");
+      slotEls.forEach((el, idx) => {
+        if (idx < picked.length) {
+          const tempNum = step >= 15 ? picked[idx] : (Math.floor(Math.random() * 75) + 1);
+          el.innerHTML = `<div class="ac-bingo-slot-col">${safeColLetter(tempNum)}</div><div class="ac-bingo-slot-num">${tempNum}</div>`;
+        }
+      });
+    } catch (e) {}
+    if (step >= 15) {
+      clearInterval(window.__acMarqueeTimer);
+      window.__acMarqueeTimer = null;
+      try {
+        finishDraw();
+      } catch (e) {
+        console.error("[bingo marquee finishDraw error]", e);
+      } finally {
+        try { if (typeof state !== "undefined" && state) { state.spinning = false; state.flipSelecting = false; } } catch (e) {}
+        const b = document.getElementById("acBingoStartDrawBtn");
+        if (b) { b.disabled = false; b.removeAttribute("aria-disabled"); b.style.pointerEvents = "auto"; }
+      }
+    }
+  }, 75);
     }
   }
 
