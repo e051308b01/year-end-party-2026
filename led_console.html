@@ -1031,7 +1031,11 @@
     content: none !important;
   }
 </style>
-<style id="ac-led-fs-v6-css">
+<style id="ac-led-fs-v7-css">
+  :fullscreen, :-webkit-full-screen {
+    background: #091326 !important;
+  }
+
   :fullscreen .tree-hero-stage,
   :fullscreen .ac-hero-dark-box,
   :-webkit-full-screen .tree-hero-stage,
@@ -1041,14 +1045,23 @@
     max-width: 100vw !important;
     max-height: 100vh !important;
     margin: 0 !important;
-    padding: 0 !important;
+    padding: 48px 24px 36px !important;
     border: none !important;
     border-radius: 0 !important;
+    background: radial-gradient(ellipse at 50% 48%, #152b52 0%, #091326 72%, #091326 100%) !important;
     display: flex !important;
-    flex-direction: column !important;
     align-items: center !important;
     justify-content: center !important;
-    overflow: hidden !important;
+    overflow: visible !important;
+  }
+
+  :fullscreen .tree-hero-stage .tree-scene,
+  :fullscreen .ac-hero-dark-box .tree-scene,
+  :-webkit-full-screen .tree-hero-stage .tree-scene,
+  :-webkit-full-screen .ac-hero-dark-box .tree-scene {
+    position: relative !important;
+    margin: 0 auto !important;
+    max-height: calc(100vh - 96px) !important;
   }
 </style>
 </head>
@@ -5829,11 +5842,9 @@ function runComputerDraw() {
   });
 })();
 </script>
-<script id="ac-led-fs-v6-js">
+<script id="ac-led-fs-v7-js">
 (() => {
-  let rafId = null;
-
-  function centerFullscreenTree() {
+  function fitFullscreenOnce() {
     const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
     const heroes = document.querySelectorAll(".tree-hero-stage, .ac-hero-dark-box");
 
@@ -5842,48 +5853,34 @@ function runComputerDraw() {
       if (!scene) return;
 
       if (!active) {
-        scene.style.removeProperty("margin-top");
-        scene.style.removeProperty("margin-left");
         scene.style.removeProperty("transform");
+        scene.style.removeProperty("transform-origin");
         return;
       }
 
-      const vh = window.innerHeight;
-      const vw = window.innerWidth;
+      scene.style.setProperty("transform", "none", "important");
       const rect = scene.getBoundingClientRect();
-      const baseH = Math.max(360, rect.height || 540);
-      const baseW = Math.max(420, rect.width || 720);
-
-      // 預留頂部 64px 避開 Esc 提示列，並計算等比縮放與垂直置中位移
-      const topSafe = 64;
-      const bottomSafe = 32;
-      const availH = Math.max(240, vh - topSafe - bottomSafe);
-      const scale = Math.max(0.45, Math.min(1.12, Math.min((vw * 0.86) / baseW, availH / baseH)));
-      const scaledH = baseH * scale;
-      const targetCenterY = topSafe + availH / 2;
-      const currentCenterY = rect.top + rect.height / 2;
-      const deltaY = Math.round(targetCenterY - currentCenterY);
+      const baseW = Math.max(480, rect.width || 760);
+      const baseH = Math.max(420, rect.height || 620);
+      const availW = window.innerWidth * 0.88;
+      const availH = Math.max(260, window.innerHeight - 108);
+      const scale = Math.max(0.42, Math.min(1.0, Math.min(availW / baseW, availH / baseH)));
 
       scene.style.setProperty("transform-origin", "center center", "important");
-      scene.style.setProperty("transform", `translateY(${deltaY}px) scale(${scale.toFixed(3)})`, "important");
+      scene.style.setProperty("transform", `scale(${scale.toFixed(3)})`, "important");
     });
-
-    if (active) {
-      rafId = requestAnimationFrame(centerFullscreenTree);
-    } else if (rafId) {
-      cancelAnimationFrame(rafId);
-      rafId = null;
-    }
   }
 
-  const kick = () => {
-    if (rafId) cancelAnimationFrame(rafId);
-    centerFullscreenTree();
+  const run = () => {
+    fitFullscreenOnce();
+    setTimeout(fitFullscreenOnce, 120);
   };
 
-  document.addEventListener("fullscreenchange", () => setTimeout(kick, 60));
-  document.addEventListener("webkitfullscreenchange", () => setTimeout(kick, 60));
-  window.addEventListener("resize", kick);
+  document.addEventListener("fullscreenchange", run);
+  document.addEventListener("webkitfullscreenchange", run);
+  window.addEventListener("resize", () => {
+    if (document.fullscreenElement || document.webkitFullscreenElement) fitFullscreenOnce();
+  });
 })();
 </script>
 </body>
