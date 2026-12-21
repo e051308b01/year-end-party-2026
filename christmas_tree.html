@@ -258,6 +258,66 @@
       }
     }
   </style>
+<style id="ac-tree-star-reflect-css">
+  .tree-star {
+    position: absolute !important;
+    left: 50% !important;
+    top: 12px !important;
+    transform: translateX(-50%) !important;
+    z-index: 40 !important;
+    pointer-events: none;
+  }
+
+  .tree-reflection {
+    position: absolute;
+    left: 50%;
+    top: calc(100% - 26px);
+    width: 100%;
+    height: 210px;
+    transform: translateX(-50%) scaleY(-1);
+    transform-origin: top center;
+    opacity: 0.24;
+    filter: blur(2.2px);
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.25) 55%, rgba(0, 0, 0, 0) 100%);
+    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.25) 55%, rgba(0, 0, 0, 0) 100%);
+    z-index: 1;
+  }
+
+  .tree-reflection-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+
+  .tree-reflection-card {
+    position: absolute;
+    border-radius: 10px;
+    padding: 4px;
+    background: linear-gradient(145deg, #f8d377, #9e7325);
+    overflow: hidden;
+  }
+
+  .tree-reflection-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 7px;
+    display: block;
+  }
+
+  .stage-floor-glow {
+    position: absolute;
+    left: 50%;
+    bottom: 6%;
+    width: min(76%, 680px);
+    height: 54px;
+    transform: translateX(-50%);
+    background: radial-gradient(ellipse at center, rgba(245, 194, 91, 0.22) 0%, rgba(19, 38, 74, 0.08) 55%, transparent 78%);
+    pointer-events: none;
+    z-index: 1;
+  }
+</style>
 </head>
 <body>
   <div class="app">
@@ -274,12 +334,16 @@
       <canvas id="snowCanvas"></canvas>
       <div class="tree-viewport">
         <div class="tree-scaler" id="treeScaler">
-          <div class="tree-rotator" id="treeRotator">
-            <div class="tree-star" aria-hidden="true"></div>
+          <div class="tree-star" aria-hidden="true"></div>
+            <div class="tree-rotator" id="treeRotator">
             <div id="treeCards"></div>
+            <div class="tree-reflection" aria-hidden="true">
+              <div class="tree-reflection-inner" id="treeReflectionInner"></div>
+            </div>
           </div>
         </div>
       </div>
+      <div class="stage-floor-glow" aria-hidden="true"></div>
     </main>
 
     <footer class="controls">
@@ -305,19 +369,21 @@
       return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     }
 
-    // 建構 3D 錐體聖誕樹卡片並啟用連續環繞旋轉
+    // 建構金字塔聖誕樹卡片＋水平 3D 環繞旋轉＋底部倒影
     const rows = [1, 2, 3, 4, 5, 6, 7];
     const treeCardsEl = document.getElementById("treeCards");
+    const reflectInnerEl = document.getElementById("treeReflectionInner");
     const cardMeta = [];
     let cardIdx = 0;
 
     rows.forEach((count, rowIdx) => {
-      const y = 122 + rowIdx * 72;
-      const coneRadius = 24 + rowIdx * 36;
+      const y = 116 + rowIdx * 72;
+      const spreadX = 34 + rowIdx * 46;
       const size = rowIdx < 2 ? 66 : (rowIdx < 5 ? 76 : 84);
 
       for (let i = 0; i < count; i++) {
-        const baseAngle = (i / count) * Math.PI * 2 + rowIdx * 0.55;
+        const norm = count === 1 ? 0 : (i / (count - 1)) * 2 - 1; // -1 ~ +1
+        const baseAngle = norm * 1.15 + rowIdx * 0.18;
         const card = document.createElement("div");
         card.className = "art-card";
         card.style.setProperty("--card-size", `${size}px`);
@@ -331,46 +397,68 @@
           img.onerror = null;
           img.src = fallbackSvg(cardIdx);
         };
-
         card.appendChild(img);
-        card.addEventListener("click", () => {
-          card.classList.toggle("featured");
-        });
+        card.addEventListener("click", () => card.classList.toggle("featured"));
         treeCardsEl.appendChild(card);
 
-        cardMeta.push({ el: card, y, coneRadius, baseAngle });
+        let rCard = null;
+        if (reflectInnerEl && rowIdx >= 4) {
+          rCard = document.createElement("div");
+          rCard.className = "tree-reflection-card";
+          rCard.style.width = `${size}px`;
+          rCard.style.height = `${size}px`;
+          const rImg = document.createElement("img");
+          rImg.src = imgSrc;
+          rImg.alt = "";
+          rImg.onerror = () => {
+            rImg.onerror = null;
+            rImg.src = fallbackSvg(cardIdx);
+          };
+          rCard.appendChild(rImg);
+          reflectInnerEl.appendChild(rCard);
+        }
+
+        cardMeta.push({ el: card, rCard, y, spreadX, baseAngle, size });
         cardIdx++;
       }
     });
 
-    let spinAngle = 0;
+    let spinPhase = 0;
     let lastTs = performance.now();
     let spinning = true;
 
-    function renderTree3D(now) {
+    function renderTreeOrbit(now) {
       const dt = Math.min(0.05, (now - lastTs) / 1000);
       lastTs = now;
-      if (spinning) spinAngle += dt * 0.52; // 連續環繞速度
+      if (spinning) spinPhase += dt * 0.65;
 
       for (const item of cardMeta) {
-        const theta = item.baseAngle + spinAngle;
-        const x = 380 + Math.sin(theta) * item.coneRadius;
-        const depth = Math.cos(theta); // -1 (背面) ~ +1 (正面)
-        const perspectiveScale = 0.72 + (depth + 1) * 0.22;
+        const theta = item.baseAngle + spinPhase;
+        const x = 380 + Math.sin(theta) * item.spreadX;
+        const depth = Math.cos(theta); // -1 ~ +1
+        const scaleBase = 0.78 + (depth + 1) * 0.19;
         const featuredBoost = item.el.classList.contains("featured") ? 1.55 : 1;
-        const opacity = 0.42 + (depth + 1) * 0.29;
-        const zIndex = item.el.classList.contains("featured") ? 90 : Math.round((depth + 1) * 30) + 5;
+        const opacity = 0.58 + (depth + 1) * 0.21;
+        const zIndex = item.el.classList.contains("featured") ? 90 : Math.round((depth + 1) * 25) + 5;
 
         item.el.style.left = `${x.toFixed(1)}px`;
         item.el.style.top = `${item.y}px`;
         item.el.style.zIndex = String(zIndex);
         item.el.style.opacity = String(Math.min(1, opacity).toFixed(2));
-        item.el.style.transform = `translate(-50%, -50%) scale(${(perspectiveScale * featuredBoost).toFixed(3)})`;
+        item.el.style.transform = `translate(-50%, -50%) scale(${(scaleBase * featuredBoost).toFixed(3)})`;
+
+        if (item.rCard) {
+          const ry = (item.y - 405) * 0.55;
+          item.rCard.style.left = `${x.toFixed(1)}px`;
+          item.rCard.style.top = `${Math.max(0, ry).toFixed(1)}px`;
+          item.rCard.style.transform = `translate(-50%, 0) scale(${scaleBase.toFixed(3)})`;
+          item.rCard.style.opacity = String((0.35 + (depth + 1) * 0.25).toFixed(2));
+        }
       }
 
-      requestAnimationFrame(renderTree3D);
+      requestAnimationFrame(renderTreeOrbit);
     }
-    requestAnimationFrame(renderTree3D);
+    requestAnimationFrame(renderTreeOrbit);
 
     // RWD 等比縮放聖誕樹
     function fitTree() {
@@ -378,8 +466,8 @@
       const scaler = document.getElementById("treeScaler");
       const rect = stage.getBoundingClientRect();
       const scaleX = (rect.width * 0.92) / 760;
-      const scaleY = (rect.height * 0.90) / 680;
-      const scale = Math.max(0.42, Math.min(1.15, Math.min(scaleX, scaleY)));
+      const scaleY = (rect.height * 0.76) / 680;
+      const scale = Math.max(0.42, Math.min(1.08, Math.min(scaleX, scaleY)));
       scaler.style.setProperty("--tree-scale", scale.toFixed(3));
     }
     fitTree();
