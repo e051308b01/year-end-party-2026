@@ -671,6 +671,20 @@
   }
 </style>
 
+<style id="ac-nav-memory-static-guard">
+  .nav-memory-link {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+    text-decoration: none !important;
+  }
+  #acSubViewBody > a.nav-memory-link,
+  #acBingoDrawPanel > a.nav-memory-link,
+  main > a.nav-memory-link {
+    display: none !important;
+  }
+</style>
 </head>
 <body>
 
@@ -4979,101 +4993,5 @@ function runComputerDraw() {
 
 
 
-<script id="fix-bingo-and-nav-v3">
-(function() {
-  const START_ID = "acBingoStartDrawBtn";
-  const COUNT_ID = "acBingoDrawCount";
-  const GAME_URL = "./memory_game.html";
-
-  function forceRecoverDraw() {
-    window.__acBingoInDraw = 0;
-    try {
-      if (window.__acWheelTimer) { clearInterval(window.__acWheelTimer); window.__acWheelTimer = null; }
-      if (window.__acMarqueeTimer) { clearInterval(window.__acMarqueeTimer); window.__acMarqueeTimer = null; }
-    } catch (e) {}
-    try {
-      if (typeof state !== "undefined" && state) {
-        state.spinning = false;
-        state.flipSelecting = false;
-      }
-    } catch (e) {}
-
-    const btn = document.getElementById(START_ID);
-    if (btn) {
-      btn.disabled = false;
-      btn.removeAttribute("disabled");
-      btn.removeAttribute("aria-disabled");
-      btn.style.pointerEvents = "auto";
-      btn.style.opacity = "1";
-    }
-  }
-
-  function keepMemoryLinkBesideHero() {
-    // 清掉內容區誤插的「記憶大考驗」方塊
-    document.querySelectorAll("div, section, p, a, button").forEach((el) => {
-      if (el.classList.contains("nav-memory-link") || el.id === "xmas-topbar-memory-link") return;
-      if (el.closest("header, nav, .ac-console-bar, .nav-bar, #acConsoleNav")) return;
-      const t = (el.textContent || "").trim();
-      if (t === "記憶大考驗" && el.children.length === 0) {
-        const r = el.getBoundingClientRect();
-        if (r.height > 0 && r.height < 90 && r.top > 80 && r.top < 420) el.remove();
-      }
-    });
-
-    const heroBtn = Array.from(document.querySelectorAll("button, a")).find(
-      (el) => (el.textContent || "").trim() === "主視覺看板"
-    );
-    if (!heroBtn || !heroBtn.parentElement) return;
-
-    let memLink = document.querySelector(".nav-memory-link");
-    if (!memLink) {
-      memLink = document.createElement("a");
-      memLink.className = "nav-memory-link ac-console-btn";
-      memLink.textContent = "記憶大考驗";
-    }
-    memLink.href = GAME_URL;
-    memLink.target = "_blank";
-    memLink.rel = "noopener noreferrer";
-    if (memLink.parentElement !== heroBtn.parentElement || memLink.previousElementSibling !== heroBtn) {
-      heroBtn.insertAdjacentElement("afterend", memLink);
-    }
-  }
-
-  // 每次抽號點擊記錄起算時間；若轉盤結算後超過 4 秒仍鎖定則強制解鎖
-  document.addEventListener("click", (e) => {
-    const btn = e.target && e.target.closest ? e.target.closest("#" + START_ID) : null;
-    if (!btn) return;
-    window.__acBingoInDraw = Date.now();
-    setTimeout(() => {
-      const cur = document.getElementById(START_ID);
-      if (cur && (cur.disabled || cur.getAttribute("aria-disabled") === "true")) {
-        forceRecoverDraw();
-      }
-    }, 4500);
-  }, true);
-
-  let lastCount = "";
-  setInterval(() => {
-    keepMemoryLinkBesideHero();
-    const countEl = document.getElementById(COUNT_ID);
-    const curCount = countEl ? (countEl.textContent || "").trim() : "";
-    const btn = document.getElementById(START_ID);
-    if (curCount && curCount !== lastCount) {
-      lastCount = curCount;
-      setTimeout(forceRecoverDraw, 500);
-    } else if (btn && (btn.disabled || btn.getAttribute("aria-disabled") === "true")) {
-      if (!window.__acBingoLockAt) window.__acBingoLockAt = Date.now();
-      else if (Date.now() - window.__acBingoLockAt > 5000) {
-        window.__acBingoLockAt = 0;
-        forceRecoverDraw();
-      }
-    } else {
-      window.__acBingoLockAt = 0;
-    }
-  }, 1000);
-
-  window.acForceUnlockBingo = forceRecoverDraw;
-})();
-</script>
 </body>
 </html>
