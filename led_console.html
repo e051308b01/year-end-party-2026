@@ -1064,7 +1064,7 @@
 <div class="ac-game-console-bar" id="acGameConsoleBar" role="toolbar" aria-label="115 尾牙遊戲控制台">
   <button type="button" class="ac-console-btn is-active" data-ac-key="hero">主視覺看板</button>
   
-  <button type="button" class="ac-console-btn" data-ac-key="g2">記憶大考驗</button>
+  <a href="./memory_game.html" class="nav-memory-link" style="display:inline-flex;align-items:center;text-decoration:none;">記憶大考驗</a>
   
   
   
@@ -5056,6 +5056,44 @@ const CLEAN_GROUPS={"管理組": ["翁美慧", "林羽婕", "張嘉琳"], "研�
   // 在 capture 階段攔截，避免原分頁切換器先顯示「遊戲資訊」說明卡
   document.addEventListener("pointerdown", handleJump, true);
   document.addEventListener("click", handleJump, true);
+})();
+</script>
+
+
+<script id="replace-memory-nav-link">
+(function() {
+  const GAME_URL = "./memory_game.html";
+
+  function replaceMemoryButtons() {
+    const candidates = Array.from(document.querySelectorAll("button, [role='button']"));
+    candidates.forEach((btn) => {
+      if (btn.dataset.replacedMemory === "1") return;
+      const txt = (btn.textContent || "").trim();
+      if (txt !== "記憶大考驗") return;
+      if (btn.closest("#xmas-mem-launch-bar, table, .modal")) return;
+
+      const link = document.createElement("a");
+      link.href = GAME_URL;
+      link.textContent = "記憶大考驗";
+      link.className = btn.className;
+      link.style.cssText = btn.style.cssText || "";
+      link.style.display = "inline-flex";
+      link.style.alignItems = "center";
+      link.style.justifyContent = "center";
+      link.style.textDecoration = "none";
+      link.dataset.replacedMemory = "1";
+
+      btn.replaceWith(link);
+    });
+  }
+
+  replaceMemoryButtons();
+  [100, 400, 900, 1800].forEach((ms) => setTimeout(replaceMemoryButtons, ms));
+
+  const obs = new MutationObserver(() => replaceMemoryButtons());
+  if (document.documentElement) {
+    obs.observe(document.documentElement, { childList: true, subtree: true });
+  }
 })();
 </script>
 
