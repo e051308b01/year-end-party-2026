@@ -23,10 +23,20 @@
       min-height: 100vh;
       overflow-x: hidden;
     }
+    /* 雪花層 */
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 35;
+    }
     header {
-      position: sticky; top: 0; z-index: 40;
+      position: sticky; top: 0; z-index: 50;
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
-      padding: 14px 24px; background: var(--card); border-bottom: 1px solid var(--line);
+      padding: 14px 24px; background: rgba(255, 253, 248, 0.94); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
     }
     .brand { font-weight: 800; font-size: 21px; letter-spacing: 0.02em; }
     .actions { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -39,8 +49,12 @@
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
     .btn.gold { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn.festive {
+      background: linear-gradient(135deg, #b91c1c, #d97706, #15803d);
+      color: #fff; border-color: transparent;
+    }
 
-    main { max-width: 1440px; margin: 22px auto 64px; padding: 0 22px; display: grid; gap: 22px; }
+    main { position: relative; z-index: 20; max-width: 1440px; margin: 22px auto 64px; padding: 0 22px; display: grid; gap: 22px; }
     .panel {
       background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 22px;
       box-shadow: 0 6px 20px rgba(35, 32, 28, 0.05);
@@ -59,11 +73,11 @@
     .shuffle-stage {
       display: none;
       position: relative;
-      height: 220px;
-      background: radial-gradient(circle at 50% 35%, #263b5c, #0f1724 78%);
+      height: 224px;
+      background: radial-gradient(circle at 50% 35%, #2b3f66, #0f1724 78%);
       border-radius: 18px;
       padding: 18px 24px;
-      border: 2px solid #334155;
+      border: 2px solid #f59e0b;
       box-shadow: 0 12px 30px rgba(15, 23, 36, 0.25);
     }
     .shuffle-stage.is-active { display: block; }
@@ -73,7 +87,7 @@
       display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
     }
 
-    /* 全畫面飛行層（讓小卡真正飛到下方各組卡片上） */
+    /* 全畫面繽紛飛行層 */
     #flyLayer {
       position: fixed;
       inset: 0;
@@ -82,14 +96,14 @@
     }
     .fly-card {
       position: fixed;
-      width: 120px;
-      height: 66px;
-      margin-left: -60px;
-      margin-top: -33px;
-      border-radius: 12px;
-      background: linear-gradient(145deg, #fffbeb, #fde68a);
-      color: #1f2937;
-      border: 2px solid #f59e0b;
+      width: 122px;
+      height: 68px;
+      margin-left: -61px;
+      margin-top: -34px;
+      border-radius: 13px;
+      background: var(--card-bg, linear-gradient(145deg, #fffbeb, #fde68a));
+      color: #111827;
+      border: 2.5px solid var(--card-border, #f59e0b);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -100,12 +114,19 @@
       transform-style: preserve-3d;
       will-change: transform, opacity;
     }
-    .fly-card small { font-size: 12px; color: #92400e; font-weight: 700; }
+    .fly-card small { font-size: 12px; color: #1f2937; opacity: 0.85; font-weight: 700; }
     .fly-card.is-match {
-      background: linear-gradient(145deg, #fef08a, #f59e0b);
-      border-color: #ffffff;
-      box-shadow: 0 0 18px rgba(245, 158, 11, 0.7), 0 12px 28px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 0 22px var(--card-glow, rgba(245, 158, 11, 0.85)), 0 12px 28px rgba(0, 0, 0, 0.38);
       z-index: 105;
+    }
+    .confetti-dot {
+      position: fixed;
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      pointer-events: none;
+      z-index: 110;
+      will-change: transform, opacity;
     }
 
     /* 下方 6 組大卡片 */
@@ -132,7 +153,7 @@
     .team-card.is-revealed { border-color: var(--team-color, var(--accent)); }
     .team-card.is-target-pulse {
       border-color: var(--team-color, var(--accent));
-      box-shadow: 0 0 0 4px var(--team-color, var(--accent)), 0 18px 34px rgba(0,0,0,0.18);
+      box-shadow: 0 0 0 5px var(--team-color, var(--accent)), 0 18px 34px rgba(0,0,0,0.2);
     }
     .team-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
     .team-title { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 800; }
@@ -156,7 +177,7 @@
       animation: chipLandIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     @keyframes chipLandIn {
-      from { transform: scale(0.75) rotateY(120deg); opacity: 0; }
+      from { transform: scale(0.72) rotateY(130deg); opacity: 0; }
       to   { transform: scale(1) rotateY(0deg); opacity: 1; }
     }
     .member-chip small { font-size: 13px; color: var(--muted); font-weight: 600; white-space: nowrap; }
@@ -174,11 +195,15 @@
   </style>
 </head>
 <body>
+  <canvas id="snowCanvas"></canvas>
+
   <header>
     <div class="brand">115年歲末感恩派對｜預先分組現場揭曉（35 人）</div>
     <div class="actions">
+      <button class="btn festive" id="reshuffleBtn" type="button">重新分組</button>
       <button class="btn gold" id="revealAllBtn" type="button">全部混合飛散揭曉</button>
       <button class="btn" id="hideAllBtn" type="button">全部蓋牌</button>
+      <button class="btn" id="snowToggleBtn" type="button">雪花：開</button>
       <button class="btn" id="exportCsvBtn" type="button">匯出 CSV</button>
       <a class="btn" href="./bingo_draw.html" target="_blank" rel="noopener noreferrer">Bingo 選號台</a>
       <a class="btn" href="./checkin.html" target="_blank" rel="noopener noreferrer">舊版抽籤頁</a>
@@ -192,7 +217,7 @@
           <input type="text" id="lookupInput" placeholder="輸入姓名查詢組別（如 Catherine、懿玟）" />
           <button class="btn primary" id="lookupBtn" type="button">查詢</button>
         </div>
-        <div class="lookup-result" id="lookupResult">點擊任一組卡片，上方卡牌洗牌後將飛散至該組卡片揭曉</div>
+        <div class="lookup-result" id="lookupResult">第 1 輪分組已就緒｜按「重新分組」可重新排列，點卡片飛散揭曉</div>
       </div>
     </section>
 
@@ -210,85 +235,102 @@
 
   <script>
     (() => {
-      const TEAMS = [
-        {
-          id: "TEAM 01", name: "睡蓮霧藍", color: "#5b7c99",
-          members: [
-            { name: "Catherine", dept: "行銷", isNew: true },
-            { name: "Karen", dept: "展覽" },
-            { name: "雨致", dept: "教推" },
-            { name: "紹元", dept: "設計" },
-            { name: "佩淯", dept: "公服" },
-            { name: "伯茉", dept: "行政" }
-          ]
-        },
-        {
-          id: "TEAM 02", name: "鼠尾草綠", color: "#6b8f71",
-          members: [
-            { name: "懿玟", dept: "商品", isNew: true },
-            { name: "Tiffany", dept: "展覽" },
-            { name: "Fiona", dept: "教推" },
-            { name: "佩蓉", dept: "設計" },
-            { name: "岳祥", dept: "公服" },
-            { name: "Emma", dept: "行政" }
-          ]
-        },
-        {
-          id: "TEAM 03", name: "香檳鎏金", color: "#b88a44",
-          members: [
-            { name: "韋蓁", dept: "教推", isNew: true },
-            { name: "阿克", dept: "展覽" },
-            { name: "洛瀅", dept: "行銷" },
-            { name: "湘華", dept: "設計" },
-            { name: "襄陵", dept: "公服" },
-            { name: "雅文", dept: "行政" }
-          ]
-        },
-        {
-          id: "TEAM 04", name: "赤陶珊瑚", color: "#b86b5c",
-          members: [
-            { name: "芝婷", dept: "教推", isNew: true },
-            { name: "Sally", dept: "展覽" },
-            { name: "Jessica", dept: "行銷" },
-            { name: "Su", dept: "設計" },
-            { name: "煊甯", dept: "公服" },
-            { name: "Carol", dept: "行政" }
-          ]
-        },
-        {
-          id: "TEAM 05", name: "鳶尾薰衣", color: "#7d6b91",
-          members: [
-            { name: "Jacqueline", dept: "管理" },
-            { name: "慧欣", dept: "教推" },
-            { name: "Kate", dept: "咖啡廳" },
-            { name: "蘇彧", dept: "公服" },
-            { name: "茹邑", dept: "行政" },
-            { name: "Drick", dept: "行政" }
-          ]
-        },
-        {
-          id: "TEAM 06", name: "典藏暖棕", color: "#8c6d53",
-          members: [
-            { name: "Maple", dept: "管理" },
-            { name: "芸榕", dept: "教推" },
-            { name: "欣柔", dept: "咖啡廳" },
-            { name: "榮烜", dept: "公服" },
-            { name: "Robert", dept: "行政" }
-          ]
-        }
+      const TEAM_META = [
+        { id: "TEAM 01", name: "睡蓮霧藍", color: "#2563eb", size: 6 },
+        { id: "TEAM 02", name: "鼠尾草綠", color: "#16a34a", size: 6 },
+        { id: "TEAM 03", name: "香檳鎏金", color: "#d97706", size: 6 },
+        { id: "TEAM 04", name: "赤陶珊瑚", color: "#dc2626", size: 6 },
+        { id: "TEAM 05", name: "鳶尾薰衣", color: "#7c3aed", size: 6 },
+        { id: "TEAM 06", name: "典藏暖棕", color: "#92400e", size: 5 }
       ];
 
-      const ALL_PEOPLE = TEAMS.flatMap(t => t.members.map((m, idx) => ({
-        ...m, teamId: t.id, teamName: t.name, slotIdx: idx
-      })));
+      const BASE_PEOPLE = [
+        { name: "Catherine", dept: "行銷", isNew: true },
+        { name: "懿玟", dept: "商品", isNew: true },
+        { name: "韋蓁", dept: "教推", isNew: true },
+        { name: "芝婷", dept: "教推", isNew: true },
+        { name: "Karen", dept: "展覽" }, { name: "Tiffany", dept: "展覽" }, { name: "阿克", dept: "展覽" }, { name: "Sally", dept: "展覽" },
+        { name: "雨致", dept: "教推" }, { name: "Fiona", dept: "教推" }, { name: "慧欣", dept: "教推" }, { name: "芸榕", dept: "教推" },
+        { name: "洛瀅", dept: "行銷" }, { name: "Jessica", dept: "行銷" },
+        { name: "紹元", dept: "設計" }, { name: "佩蓉", dept: "設計" }, { name: "湘華", dept: "設計" }, { name: "Su", dept: "設計" },
+        { name: "佩淯", dept: "公服" }, { name: "岳祥", dept: "公服" }, { name: "襄陵", dept: "公服" }, { name: "煊甯", dept: "公服" }, { name: "蘇彧", dept: "公服" }, { name: "榮烜", dept: "公服" },
+        { name: "伯茉", dept: "行政" }, { name: "Emma", dept: "行政" }, { name: "雅文", dept: "行政" }, { name: "Carol", dept: "行政" }, { name: "茹邑", dept: "行政" }, { name: "Drick", dept: "行政" }, { name: "Robert", dept: "行政" },
+        { name: "Jacqueline", dept: "管理" }, { name: "Maple", dept: "管理" },
+        { name: "Kate", dept: "咖啡廳" }, { name: "欣柔", dept: "咖啡廳" }
+      ];
+
+      const FESTIVE_PALETTE = [
+        { bg: "linear-gradient(145deg, #fee2e2, #fca5a5)", border: "#ef4444", glow: "rgba(239,68,68,0.75)" },
+        { bg: "linear-gradient(145deg, #dcfce7, #86efac)", border: "#16a34a", glow: "rgba(22,163,74,0.75)" },
+        { bg: "linear-gradient(145deg, #fef9c3, #fde047)", border: "#eab308", glow: "rgba(234,179,8,0.85)" },
+        { bg: "linear-gradient(145deg, #dbeafe, #93c5fd)", border: "#2563eb", glow: "rgba(37,99,235,0.75)" },
+        { bg: "linear-gradient(145deg, #f3e8ff, #d8b4fe)", border: "#9333ea", glow: "rgba(147,51,234,0.75)" },
+        { bg: "linear-gradient(145deg, #ffedd5, #fdba74)", border: "#ea580c", glow: "rgba(234,88,12,0.75)" }
+      ];
+
+      function shuffleArr(arr) {
+        const a = [...arr];
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      let roundCount = 1;
+      let teams = [];
       const revealed = new Set();
       let isAnimating = false;
+
+      function buildBalancedTeams() {
+        const buckets = TEAM_META.map(meta => ({ ...meta, members: [] }));
+        const newbies = shuffleArr(BASE_PEOPLE.filter(p => p.isNew));
+        const veterans = shuffleArr(BASE_PEOPLE.filter(p => !p.isNew));
+
+        // 4 位新人各分到前 4 組
+        newbies.forEach((person, idx) => buckets[idx].members.push(person));
+
+        // 其餘 31 人依跨部門輪替＋洗牌填入各組剩餘名額
+        const deptGroups = {};
+        veterans.forEach(p => {
+          if (!deptGroups[p.dept]) deptGroups[p.dept] = [];
+          deptGroups[p.dept].push(p);
+        });
+        const ordered = [];
+        const deptKeys = shuffleArr(Object.keys(deptGroups));
+        let added = true;
+        while (added) {
+          added = false;
+          for (const k of deptKeys) {
+            if (deptGroups[k].length) {
+              ordered.push(deptGroups[k].shift());
+              added = true;
+            }
+          }
+        }
+
+        let cursor = 0;
+        for (const person of ordered) {
+          let guard = 0;
+          while (buckets[cursor].members.length >= buckets[cursor].size && guard < 20) {
+            cursor = (cursor + 1) % buckets.length;
+            guard++;
+          }
+          buckets[cursor].members.push(person);
+          cursor = (cursor + 1) % buckets.length;
+        }
+
+        // 組內成員也重新排列
+        buckets.forEach(b => { b.members = shuffleArr(b.members); });
+        return buckets;
+      }
 
       const grid = document.getElementById("teamsGrid");
       const stage = document.getElementById("shuffleStage");
       const flyLayer = document.getElementById("flyLayer");
       const statusEl = document.getElementById("shuffleStatus");
       const targetEl = document.getElementById("shuffleTarget");
+      const reshuffleBtn = document.getElementById("reshuffleBtn");
       const revealAllBtn = document.getElementById("revealAllBtn");
       const hideAllBtn = document.getElementById("hideAllBtn");
       const lookupInput = document.getElementById("lookupInput");
@@ -296,11 +338,11 @@
 
       function render(pulseTeamIds = []) {
         const pulseSet = new Set(pulseTeamIds);
-        grid.innerHTML = TEAMS.map(t => {
+        grid.innerHTML = teams.map(t => {
           const isOpen = revealed.has(t.id);
           const chips = t.members.map((m, idx) => {
             if (!isOpen) return `<div class="member-chip is-hidden">???</div>`;
-            return `<div class="member-chip ${m.isNew ? "is-new" : ""}" style="animation-delay:${idx * 60}ms"><span>${m.name}</span><small>${m.dept}${m.isNew ? "・新" : ""}</small></div>`;
+            return `<div class="member-chip ${m.isNew ? "is-new" : ""}" style="animation-delay:${idx * 55}ms"><span>${m.name}</span><small>${m.dept}${m.isNew ? "・新" : ""}</small></div>`;
           }).join("");
           return `
             <article class="team-card ${isOpen ? "is-revealed" : ""} ${pulseSet.has(t.id) ? "is-target-pulse" : ""}" style="--team-color:${t.color}" data-team="${t.id}">
@@ -309,7 +351,7 @@
                 <span class="badge">${t.members.length} 人</span>
               </div>
               <div class="members">${chips}</div>
-              <div class="card-foot">${isOpen ? "已揭曉（再點一次可蓋牌）" : "點擊洗牌並飛入本組卡片"}</div>
+              <div class="card-foot">${isOpen ? "已揭曉（再點一次可蓋牌）" : "點擊繽紛飛散揭曉本組"}</div>
             </article>
           `;
         }).join("");
@@ -328,78 +370,101 @@
         });
       }
 
+      function spawnConfettiBurst(x, y, count = 14) {
+        const colors = ["#ef4444", "#f59e0b", "#10b981", "#3b82f6", "#a855f7", "#ec4899"];
+        for (let i = 0; i < count; i++) {
+          const dot = document.createElement("div");
+          dot.className = "confetti-dot";
+          dot.style.left = `${x}px`;
+          dot.style.top = `${y}px`;
+          dot.style.background = colors[i % colors.length];
+          flyLayer.appendChild(dot);
+
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const dist = 60 + Math.random() * 110;
+          const dx = Math.cos(angle) * dist;
+          const dy = Math.sin(angle) * dist - 20;
+          const anim = dot.animate([
+            { transform: "translate(0,0) rotate(0deg) scale(1)", opacity: 1 },
+            { transform: `translate(${dx}px, ${dy}px) rotate(${360 + Math.random() * 360}deg) scale(0.4)`, opacity: 0 }
+          ], { duration: 760 + Math.random() * 280, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "forwards" });
+          anim.onfinish = () => dot.remove();
+        }
+      }
+
       function playShuffleAndFly(teamIds) {
         if (isAnimating || !teamIds.length) return;
         isAnimating = true;
+        reshuffleBtn.disabled = true;
         revealAllBtn.disabled = true;
         hideAllBtn.disabled = true;
 
         const targetSet = new Set(teamIds);
-        const targetNames = TEAMS.filter(t => targetSet.has(t.id)).map(t => `${t.id}・${t.name}`);
+        const allPeople = teams.flatMap(t => t.members.map((m, idx) => ({ ...m, teamId: t.id, slotIdx: idx })));
+        const targetNames = teams.filter(t => targetSet.has(t.id)).map(t => `${t.id}・${t.name}`);
+
         stage.classList.add("is-active");
-        statusEl.textContent = "步驟 1/2：上方卡牌混合旋轉洗牌...";
+        statusEl.textContent = `第 ${roundCount} 輪｜混合旋轉中...`;
         targetEl.textContent = targetNames.join("、");
         flyLayer.innerHTML = "";
 
-        // 取得上方舞台中心座標（viewport）
         const stageRect = stage.getBoundingClientRect();
         const originX = stageRect.left + stageRect.width / 2;
         const originY = stageRect.top + stageRect.height * 0.58;
 
-        // 取得各組卡片在畫面上的目標座標
         const teamRects = {};
         grid.querySelectorAll(".team-card").forEach(el => {
           teamRects[el.dataset.team] = el.getBoundingClientRect();
         });
 
-        // 建立飛行小卡並執行「洗牌旋轉 → 飛散至各組卡片」
-        const shuffled = [...ALL_PEOPLE].sort(() => Math.random() - 0.5);
-        const cards = shuffled.map((p, i) => {
+        const shuffled = shuffleArr(allPeople);
+        shuffled.forEach((p, i) => {
           const isMatch = targetSet.has(p.teamId);
+          const pal = FESTIVE_PALETTE[i % FESTIVE_PALETTE.length];
           const div = document.createElement("div");
           div.className = "fly-card" + (isMatch ? " is-match" : "");
+          div.style.setProperty("--card-bg", pal.bg);
+          div.style.setProperty("--card-border", pal.border);
+          div.style.setProperty("--card-glow", pal.glow);
           div.innerHTML = `<small>${p.dept}</small><span>${p.name}</span>`;
           div.style.left = `${originX}px`;
           div.style.top = `${originY}px`;
           flyLayer.appendChild(div);
 
-          // 階段 1：在上方舞台內混合、旋轉
-          const mixX = (Math.random() - 0.5) * Math.min(stageRect.width * 0.78, 860);
-          const mixY = (Math.random() - 0.5) * 90;
-          const rot1 = (Math.random() > 0.5 ? 1 : -1) * (160 + Math.floor(Math.random() * 200));
+          const mixX = (Math.random() - 0.5) * Math.min(stageRect.width * 0.82, 920);
+          const mixY = (Math.random() - 0.5) * 100;
+          const rot1 = (Math.random() > 0.5 ? 1 : -1) * (220 + Math.floor(Math.random() * 260));
 
-          // 階段 2：飛散至對應組別卡片上
           const tRect = teamRects[p.teamId];
           let dx = 0, dy = 0, endOp = 0;
           if (tRect && isMatch) {
             const col = p.slotIdx % 2;
             const row = Math.floor(p.slotIdx / 2);
             const targetX = tRect.left + tRect.width * (col === 0 ? 0.30 : 0.70);
-            const targetY = tRect.top + 100 + row * 56;
+            const targetY = tRect.top + 105 + row * 58;
             dx = targetX - originX;
             dy = targetY - originY;
             endOp = 1;
+            setTimeout(() => spawnConfettiBurst(targetX, targetY, 8), 1350 + (i % 5) * 50);
           } else {
-            dx = (Math.random() - 0.5) * window.innerWidth * 0.7;
-            dy = 120 + Math.random() * 140;
+            dx = (Math.random() - 0.5) * window.innerWidth * 0.75;
+            dy = 130 + Math.random() * 150;
             endOp = 0;
           }
 
-          const anim = div.animate([
-            { transform: `translate(0px, 0px) rotate(0deg) rotateY(0deg) scale(0.85)`, opacity: 0.9, offset: 0 },
-            { transform: `translate(${mixX}px, ${mixY}px) rotate(${rot1}deg) rotateY(360deg) scale(1.06)`, opacity: 1, offset: 0.48 },
-            { transform: `translate(${dx}px, ${dy}px) rotate(0deg) rotateY(720deg) scale(1)`, opacity: endOp, offset: 1 }
+          div.animate([
+            { transform: "translate(0px,0px) rotate(0deg) rotateY(0deg) scale(0.85)", opacity: 0.92, offset: 0 },
+            { transform: `translate(${mixX}px,${mixY}px) rotate(${rot1}deg) rotateY(360deg) scale(1.12)`, opacity: 1, offset: 0.48 },
+            { transform: `translate(${dx}px,${dy}px) rotate(0deg) rotateY(720deg) scale(1)`, opacity: endOp, offset: 1 }
           ], {
             duration: 1550 + (i % 6) * 55,
             easing: "cubic-bezier(0.22, 1, 0.36, 1)",
             fill: "forwards"
           });
-
-          return anim;
         });
 
         setTimeout(() => {
-          statusEl.textContent = "步驟 2/2：飛散落入對應組別卡片！";
+          statusEl.textContent = "繽紛飛散落入對應組別！";
           render(teamIds);
         }, 760);
 
@@ -412,10 +477,11 @@
           stage.classList.remove("is-active");
           flyLayer.innerHTML = "";
           isAnimating = false;
+          reshuffleBtn.disabled = false;
           revealAllBtn.disabled = false;
           hideAllBtn.disabled = false;
           render();
-        }, 2150);
+        }, 2200);
       }
 
       function doLookup() {
@@ -425,7 +491,7 @@
           return;
         }
         const hits = [];
-        TEAMS.forEach(t => {
+        teams.forEach(t => {
           t.members.forEach(m => {
             if (m.name.toLowerCase().includes(q)) hits.push({ team: t, member: m });
           });
@@ -439,9 +505,19 @@
         ).join("");
       }
 
+      reshuffleBtn.addEventListener("click", () => {
+        if (isAnimating) return;
+        roundCount += 1;
+        teams = buildBalancedTeams();
+        revealed.clear();
+        render();
+        lookupResult.textContent = `已完成第 ${roundCount} 輪重新分組（全部蓋牌，點擊卡片即可飛散揭曉）`;
+        playShuffleAndFly(teams.map(t => t.id));
+      });
+
       revealAllBtn.addEventListener("click", () => {
-        const unrevealed = TEAMS.filter(t => !revealed.has(t.id)).map(t => t.id);
-        playShuffleAndFly(unrevealed.length ? unrevealed : TEAMS.map(t => t.id));
+        const unrevealed = teams.filter(t => !revealed.has(t.id)).map(t => t.id);
+        playShuffleAndFly(unrevealed.length ? unrevealed : teams.map(t => t.id));
       });
       hideAllBtn.addEventListener("click", () => {
         if (isAnimating) return;
@@ -452,17 +528,63 @@
       lookupInput.addEventListener("keydown", e => { if (e.key === "Enter") doLookup(); });
 
       document.getElementById("exportCsvBtn").addEventListener("click", () => {
-        const rows = ["team_id,team_name,member_name,dept,is_new"];
-        TEAMS.forEach(t => t.members.forEach(m => {
-          rows.push(`${t.id},${t.name},${m.name},${m.dept},${m.isNew ? "YES" : ""}`);
+        const rows = ["round,team_id,team_name,member_name,dept,is_new"];
+        teams.forEach(t => t.members.forEach(m => {
+          rows.push(`${roundCount},${t.id},${t.name},${m.name},${m.dept},${m.isNew ? "YES" : ""}`);
         }));
         const a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" }));
-        a.download = "party_teams_35.csv";
+        a.download = `party_teams_35_r${roundCount}.csv`;
         a.click();
       });
 
+      // 雪花動畫
+      const canvas = document.getElementById("snowCanvas");
+      const ctx = canvas.getContext("2d");
+      let snowEnabled = true;
+      let flakes = [];
+      function resizeSnow() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      function initSnow() {
+        resizeSnow();
+        flakes = Array.from({ length: 75 }, () => ({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: 1.8 + Math.random() * 3.8,
+          vy: 0.7 + Math.random() * 1.4,
+          vx: (Math.random() - 0.5) * 0.7,
+          alpha: 0.45 + Math.random() * 0.5
+        }));
+      }
+      function tickSnow() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (snowEnabled) {
+          for (const f of flakes) {
+            f.x += f.vx + Math.sin(f.y * 0.015) * 0.35;
+            f.y += f.vy;
+            if (f.y > canvas.height + 10) { f.y = -10; f.x = Math.random() * canvas.width; }
+            if (f.x > canvas.width + 10) f.x = -10;
+            if (f.x < -10) f.x = canvas.width + 10;
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+            ctx.fill();
+          }
+        }
+        requestAnimationFrame(tickSnow);
+      }
+      document.getElementById("snowToggleBtn").addEventListener("click", (e) => {
+        snowEnabled = !snowEnabled;
+        e.currentTarget.textContent = snowEnabled ? "雪花：開" : "雪花：關";
+      });
+      window.addEventListener("resize", resizeSnow);
+
+      teams = buildBalancedTeams();
       render();
+      initSnow();
+      tickSnow();
     })();
   </script>
 </body>
