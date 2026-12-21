@@ -4690,93 +4690,186 @@ const CLEAN_GROUPS={"管理組": ["翁美慧", "林羽婕", "張嘉琳"], "研�
 </script>
 
 
-<script id="sync-memory-to-scoreboard">
-(function() {
-  const KEY_SCORES = "ac_v20_final_scores";
-  const KEY_SETTLED = "ac_v20_settled_flag";
 
-  function readJson(key, fallback) {
+<script id="fix-scoreboard-v2">
+(function() {
+  const RANK_POINTS = [6, 5, 4, 3, 2, 1];
+  const SCORE_KEYS = ["ac_v20_final_scores", "ac_v18_final_scores"];
+  const TIME_KEYS = ["ac_v20_board_total_times", "ac_v18_board_total_times"];
+
+  function readJson(key) {
     try {
       const raw = localStorage.getItem(key);
-      if (raw !== null) return JSON.parse(raw);
-    } catch (e) {}
-    return fallback;
+      return raw !== null ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
   }
 
-  function applyMemoryScores(force) {
-    const settled = Boolean(readJson(KEY_SETTLED, false));
-    const scores = readJson(KEY_SCORES, null);
-    if (!Array.isArray(scores) || scores.length < 6) return;
-    if (!settled && !force) return;
+  function getMemoryScores() {
+    for (const k of SCORE_KEYS) {
+      const arr = readJson(k);
+      if (Array.isArray(arr) && arr.length >= 6 && arr.some(v => Number(v) > 0)) {
+        return arr.map(v => Number(v) || 0);
+      }
+    }
+    for (const k of TIME_KEYS) {
+      const times = readJson(k);
+      if (!Array.isArray(times) || times.length < 6) continue;
+      const valid = [];
+      for (let i = 0; i < 6; i++) {
+        const t = Number(times[i]);
+        if (Number.isFinite(t) && t > 0) valid.push({ idx: i, t });
+      }
+      if (!valid.length) continue;
+      valid.sort((a, b) => a.t - b.t);
+      const pts = [0, 0, 0, 0, 0, 0];
+      valid.forEach((item, pos) => {
+        pts[item.idx] = RANK_POINTS[pos] || 0;
+      });
+      return pts;
+    }
+    return null;
+  }
 
-    // 找出標題包含「記憶大考驗」的欄位索引
+  function findScoreTable() {
     const tables = Array.from(document.querySelectorAll("table"));
     for (const table of tables) {
-      const headers = Array.from(table.querySelectorAll("thead th, tr:first-child th, tr:first-child td"));
-      const colIdx = headers.findIndex(th => (th.textContent || "").includes("記憶大考驗"));
-      if (colIdx === -1) continue;
+      const txt = table.textContent || "";
+      if (txt.includes("記憶大考驗") && txt.includes("TEAM 01")) return table;
+    }
+    return null;
+  }
 
-      const rows = Array.from(table.querySelectorAll("tbody tr"));
-      let updated = 0;
+  function removePickleballColumn(table) {
+    if (!table) return;
+    const headerRow = table.querySelector("thead tr") || table.querySelector("tr");
+    if (!headerRow) return;
+    const headers = Array.from(headerRow.children);
+    const pbIdx = headers.findIndex(el => (el.textContent || "").includes("匹克球"));
+    if (pbIdx === -1) return;
 
-      rows.forEach((tr) => {
-        const text = (tr.textContent || "").toUpperCase();
-        let teamIdx = -1;
-        for (let t = 1; t <= 6; t++) {
-          if (text.includes("TEAM 0" + t) || text.includes("TEAM " + t)) {
-            teamIdx = t - 1;
-            break;
-          }
+    const allRows = Array.from(table.querySelectorAll("tr"));
+    allRows.forEach(tr => {
+      const cells = Array.from(tr.children);
+      if (cells[pbIdx]) {
+        const inp = cells[pbIdx].querySelector("input");
+        if (inp) {
+          inp.value = "0";
+          inp.dispatchEvent(new Event("input", { bubbles: true }));
+          inp.dispatchEvent(new Event("change", { bubbles: true }));
         }
-        if (teamIdx === -1) return;
-
-        const cells = Array.from(tr.querySelectorAll("td"));
-        const targetCell = cells[colIdx];
-        if (!targetCell) return;
-
-        const val = String(Number(scores[teamIdx]) || 0);
-        const input = targetCell.querySelector("input");
-        if (input) {
-          if (input.value !== val) {
-            input.value = val;
-            input.dispatchEvent(new Event("input", { bubbles: true }));
-            input.dispatchEvent(new Event("change", { bubbles: true }));
-            updated++;
-          }
-        } else {
-          if ((targetCell.textContent || "").trim() !== val) {
-            targetCell.textContent = val;
-            updated++;
-          }
-        }
-      });
-
-      if (updated > 0) {
-        console.log("[sync-memory] 已同步記憶大考驗分數至計分表:", scores);
+        cells[pbIdx].remove();
       }
-      break;
+    });
+  }
+
+  function recalcTotals(table) {
+    if (!table) return;
+    const rows = Array.from(table.querySelectorAll("tbody tr"));
+    rows.forEach(tr => {
+      const cells = Array.from(tr.querySelectorAll("td"));
+      if (cells.length < 2) return;
+      let sum = 0;
+      for (let i = 1; i < cells.length - 1; i++) {
+        const inp = cells[i].querySelector("input");
+        const val = inp ? Number(inp.value) : Number((cells[i].textContent || "").trim());
+        if (Number.isFinite(val)) sum += val;
+      }
+      const totalCell = cells[cells.length - 1];
+      const totalInp = totalCell.querySelector("input");
+      if (totalInp) {
+        totalInp.value = String(sum);
+      } else {
+        totalCell.textContent = String(sum);
+      }
+    });
+  }
+
+  function applyMemoryScores(showAlert) {
+    const table = findScoreTable();
+    if (!table) return false;
+    removePickleballColumn(table);
+
+    const scores = getMemoryScores();
+    if (!scores) {
+      if (showAlert) {
+        window.alert("尚未在同一個瀏覽器中找到記憶大考驗的結算紀錄。\n請確認 memory_game.html 已完成結算，再按一次讀取。");
+      }
+      return false;
+    }
+
+    const headerRow = table.querySelector("thead tr") || table.querySelector("tr");
+    const headers = headerRow ? Array.from(headerRow.children) : [];
+    const memIdx = headers.findIndex(el => (el.textContent || "").includes("記憶大考驗"));
+    if (memIdx === -1) return false;
+
+    const rows = Array.from(table.querySelectorAll("tbody tr"));
+    rows.forEach(tr => {
+      const text = (tr.textContent || "").toUpperCase();
+      let teamIdx = -1;
+      for (let t = 1; t <= 6; t++) {
+        if (text.includes("TEAM 0" + t) || text.includes("TEAM " + t)) {
+          teamIdx = t - 1;
+          break;
+        }
+      }
+      if (teamIdx === -1) return;
+      const cells = Array.from(tr.querySelectorAll("td"));
+      const cell = cells[memIdx];
+      if (!cell) return;
+      const val = String(scores[teamIdx]);
+      const inp = cell.querySelector("input");
+      if (inp) {
+        inp.value = val;
+        inp.dispatchEvent(new Event("input", { bubbles: true }));
+        inp.dispatchEvent(new Event("change", { bubbles: true }));
+      } else {
+        cell.textContent = val;
+      }
+    });
+
+    recalcTotals(table);
+    return true;
+  }
+
+  function mountSyncButton() {
+    if (document.getElementById("btnSyncMemoryManual")) return;
+    const clearBtn = Array.from(document.querySelectorAll("button")).find(b => (b.textContent || "").includes("清空分數"));
+    if (!clearBtn || !clearBtn.parentElement) return;
+    const btn = document.createElement("button");
+    btn.id = "btnSyncMemoryManual";
+    btn.type = "button";
+    btn.textContent = "讀取記憶遊戲分數";
+    btn.style.cssText = "margin-right:8px;padding:6px 12px;border-radius:6px;border:1px solid #d97706;background:#fef3c7;color:#92400e;font-weight:700;cursor:pointer;";
+    btn.addEventListener("click", () => applyMemoryScores(true));
+    clearBtn.parentElement.insertBefore(btn, clearBtn);
+  }
+
+  function runInit() {
+    const table = findScoreTable();
+    if (table) {
+      removePickleballColumn(table);
+      recalcTotals(table);
+      mountSyncButton();
+      applyMemoryScores(false);
     }
   }
 
-  // 頁面載入完成後同步一次
-  setTimeout(() => applyMemoryScores(false), 500);
-  setTimeout(() => applyMemoryScores(false), 1200);
+  [300, 900, 1800].forEach(ms => setTimeout(runInit, ms));
 
-  // 監聽其他分頁（memory_game.html）寫入 localStorage 時即時同步
   window.addEventListener("storage", (e) => {
-    if (e.key === KEY_SCORES || e.key === KEY_SETTLED) {
-      applyMemoryScores(true);
+    if (SCORE_KEYS.includes(e.key) || TIME_KEYS.includes(e.key)) {
+      runInit();
     }
   });
-
-  // 切換分頁或點擊「遊戲結果紀錄表」按鈕時自動同步
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) applyMemoryScores(false);
+    if (!document.hidden) runInit();
   });
   document.addEventListener("click", (e) => {
-    const btn = e.target.closest("button, a");
-    if (btn && (btn.textContent || "").includes("紀錄表")) {
-      setTimeout(() => applyMemoryScores(false), 150);
+    const b = e.target.closest("button, a");
+    if (b && (b.textContent || "").includes("紀錄表")) {
+      setTimeout(runInit, 150);
     }
   }, true);
 })();
