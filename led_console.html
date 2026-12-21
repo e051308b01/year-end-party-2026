@@ -3769,7 +3769,7 @@ function runComputerDraw() {
     const backBtn = document.getElementById("acBackHeroBtn") ||
       Array.from(document.querySelectorAll("button, a")).find(el => (el.textContent || "").includes("回到 AC 聖誕樹主視覺"));
 
-    if (topBar && tabBtns.length >= 4) { if (false) {
+    if (topBar && tabBtns.length >= 4) {
       topBar.classList.add("ac-v23-topbar-flex");
 
       const oldNavBox = tabBtns[0].parentElement;
@@ -4995,14 +4995,14 @@ function runComputerDraw() {
 
 
 
-<script id="ac-v6-draw-guard">
+<script id="ac-v7-safe-draw">
 (function() {
   const START_ID = "acBingoStartDrawBtn";
   const COUNT_ID = "acBingoDrawCount";
+  let timer = null;
   let lastCount = "";
-  let unlockTimer = null;
 
-  function unlockBtn() {
+  function releaseBtn() {
     const btn = document.getElementById(START_ID);
     if (!btn) return;
     btn.disabled = false;
@@ -5012,43 +5012,30 @@ function runComputerDraw() {
     btn.style.opacity = "";
   }
 
-  function hideStrayMemoryBox() {
-    document.querySelectorAll("a, button, div").forEach((el) => {
-      if (el.classList.contains("nav-memory-link")) return;
-      if (el.closest("header, nav, .ac-console-bar, .ac-v23-inline-tabs, #acConsoleNav")) return;
-      if ((el.textContent || "").trim() === "記憶大考驗" && el.children.length === 0) {
-        const r = el.getBoundingClientRect();
-        if (r.height > 0 && r.height < 90 && r.top > 90 && r.top < 450) {
-          el.remove();
-        }
-      }
-    });
-  }
+  // 初始載入後確保按鈕不被殘留鎖死
+  [100, 500, 1200].forEach((ms) => setTimeout(releaseBtn, ms));
 
-  // 每次已開出數量更新後 350ms 確保按鈕解鎖，並移除內容區殘留方塊
+  // 已開出數量變動後短延遲解鎖
   const obs = new MutationObserver(() => {
-    hideStrayMemoryBox();
-    const cEl = document.getElementById(COUNT_ID);
-    const cur = cEl ? (cEl.textContent || "").trim() : "";
+    const el = document.getElementById(COUNT_ID);
+    const cur = el ? (el.textContent || "").trim() : "";
     if (cur && cur !== lastCount) {
       lastCount = cur;
-      clearTimeout(unlockTimer);
-      unlockTimer = setTimeout(unlockBtn, 350);
+      clearTimeout(timer);
+      timer = setTimeout(releaseBtn, 400);
     }
   });
   if (document.body) {
     obs.observe(document.body, { childList: true, subtree: true, characterData: true });
   }
 
-  // 點擊開始選號後設 4 秒保底解鎖
+  // 點擊開始選號後 4.5 秒保底解鎖，避免單輪例外卡死
   document.addEventListener("click", (e) => {
     const btn = e.target && e.target.closest ? e.target.closest("#" + START_ID) : null;
     if (!btn) return;
-    clearTimeout(unlockTimer);
-    unlockTimer = setTimeout(unlockBtn, 4000);
+    clearTimeout(timer);
+    timer = setTimeout(releaseBtn, 4500);
   }, true);
-
-  setTimeout(hideStrayMemoryBox, 400);
 })();
 </script>
 </body>
