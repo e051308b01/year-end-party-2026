@@ -767,6 +767,26 @@
     pointer-events: none !important;
   }
 </style>
+<style id="ac-led-topstrip-hide">
+  .stage, .led-stage, .tree-stage, [class*="stage"], main > div:first-child {
+    overflow: hidden !important;
+  }
+  .stage::before, .led-stage::before, .tree-stage::before,
+  .stage::after, .led-stage::after, .tree-stage::after {
+    content: none !important;
+    display: none !important;
+  }
+  .ac-top-strip-hidden {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    pointer-events: none !important;
+  }
+</style>
 </head>
 <body>
 
@@ -5159,6 +5179,54 @@ function runComputerDraw() {
   window.addEventListener("load", cleanTreeStrayStrip);
   window.addEventListener("resize", cleanTreeStrayStrip);
   new MutationObserver(cleanTreeStrayStrip).observe(document.body, {
+    childList: true,
+    subtree: true
+  });
+})();
+</script>
+<script id="ac-led-topstrip-runtime">
+(() => {
+  function hideTopEdgeStrip() {
+    const stage =
+      document.querySelector(".stage, .led-stage, .tree-stage, [class*='stage']") ||
+      document.querySelector("main > div");
+    if (!stage) return;
+
+    const sr = stage.getBoundingClientRect();
+    if (sr.width < 100 || sr.height < 100) return;
+
+    // 1. 檢查舞台頂緣內外 36px 內的細長橫條／同底色卡片
+    const nodes = stage.querySelectorAll("div, section, header, span, p, hr");
+    nodes.forEach((el) => {
+      if (el === stage || el.closest("button, .controls, .bottom-controls, .footer-controls")) return;
+      if (el.querySelector("img, canvas, svg")) return;
+      const r = el.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return;
+
+      const nearTopEdge = r.top >= sr.top - 36 && r.top <= sr.top + 36;
+      const wideThinBar = r.width >= sr.width * 0.55 && r.height <= 44;
+      if (nearTopEdge && wideThinBar) {
+        el.classList.add("ac-top-strip-hidden");
+      }
+    });
+
+    // 2. 檢查舞台正上方緊貼的兄弟節點（例如同底色卡片條）
+    let prev = stage.previousElementSibling;
+    while (prev && !prev.matches("header, nav")) {
+      const pr = prev.getBoundingClientRect();
+      if (pr.height > 0 && pr.height <= 48 && Math.abs(pr.bottom - sr.top) <= 32) {
+        prev.classList.add("ac-top-strip-hidden");
+        prev = prev.previousElementSibling;
+      } else {
+        break;
+      }
+    }
+  }
+
+  hideTopEdgeStrip();
+  window.addEventListener("load", () => setTimeout(hideTopEdgeStrip, 180));
+  window.addEventListener("resize", hideTopEdgeStrip);
+  new MutationObserver(() => requestAnimationFrame(hideTopEdgeStrip)).observe(document.body, {
     childList: true,
     subtree: true
   });
