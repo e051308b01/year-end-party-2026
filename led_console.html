@@ -4949,71 +4949,33 @@ const CLEAN_GROUPS={"管理組": ["翁美慧", "林羽婕", "張嘉琳"], "研�
 
 
 
-<script id="fix-bingo-round2">
+<script id="fix-bingo-state-machine">
 (function() {
-  const START_LABELS = ["開始選號", "繼續選號", "再抽一次"];
-
-  function findStartButtons() {
-    return Array.from(document.querySelectorAll("button, [role='button']")).filter((el) => {
-      const t = (el.textContent || "").trim();
-      return START_LABELS.some((k) => t.includes(k)) || t.includes("選號");
-    });
-  }
-
-  function unlockControls() {
-    // 1. 解除可能卡住的選號按鈕 disabled 狀態
-    document.querySelectorAll("button").forEach((btn) => {
-      const t = (btn.textContent || "").trim();
-      if (START_LABELS.some((k) => t.includes(k)) || ["跑馬燈", "轉盤", "旋轉卡片", "人工指定"].includes(t)) {
-        if (btn.dataset.bingoLockTimer) return;
-        btn.disabled = false;
-        btn.removeAttribute("aria-disabled");
-        btn.style.pointerEvents = "auto";
+  let spinSince = 0;
+  function checkSpinStuck() {
+    const btn = document.getElementById("acBingoStartDrawBtn");
+    const isDisabled = Boolean(btn && (btn.disabled || btn.getAttribute("aria-disabled") === "true"));
+    if (isDisabled) {
+      if (!spinSince) spinSince = Date.now();
+      else if (Date.now() - spinSince > 9000) {
+        try {
+          if (typeof state !== "undefined" && state) {
+            state.spinning = false;
+            state.flipSelecting = false;
+          }
+        } catch (e) {}
+        if (btn) {
+          btn.disabled = false;
+          btn.removeAttribute("aria-disabled");
+          btn.style.pointerEvents = "auto";
+        }
+        spinSince = 0;
       }
-    });
-
-    // 2. 確保雪花與放大浮層未在關閉後吃掉點擊
-    const snow = document.getElementById("xmas-snow-canvas");
-    if (snow) snow.style.pointerEvents = "none";
-
-    const spot = document.getElementById("xmas-spotlight-overlay");
-    if (spot && !spot.classList.contains("is-open")) {
-      spot.style.pointerEvents = "none";
+    } else {
+      spinSince = 0;
     }
   }
-
-  // 點擊「開始選號」後設 6 秒看門狗：若動畫卡死未解鎖，強制恢復可點按
-  document.addEventListener("click", (e) => {
-    const btn = e.target && e.target.closest ? e.target.closest("button, [role='button']") : null;
-    if (!btn) return;
-    const t = (btn.textContent || "").trim();
-    if (!START_LABELS.some((k) => t.includes(k))) return;
-
-    btn.dataset.bingoLockTimer = "1";
-    clearTimeout(btn._bingoWd);
-    btn._bingoWd = setTimeout(() => {
-      delete btn.dataset.bingoLockTimer;
-      unlockControls();
-    }, 6000);
-
-    // 常見轉盤/抽號結束後 1.2s～3.5s 之間恢復，先做安全檢查
-    [1500, 3200, 5000].forEach((ms) => {
-      setTimeout(() => {
-        delete btn.dataset.bingoLockTimer;
-        unlockControls();
-      }, ms);
-    });
-  }, true);
-
-  // 鍵盤 R 或 Esc 也可作為現場緊急解鎖
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      findStartButtons().forEach((b) => delete b.dataset.bingoLockTimer);
-      unlockControls();
-    }
-  });
-
-  setInterval(unlockControls, 1500);
+  setInterval(checkSpinStuck, 1500);
 })();
 </script>
 </body>
