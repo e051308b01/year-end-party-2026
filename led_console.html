@@ -563,6 +563,86 @@
   }
 </style>
 
+
+<style id="xmas-smooth-zoom-style">
+  /* 雪花維持在背景與一般看板上方，但讓放大檢視層浮在最前 */
+  #xmas-snow-canvas,
+  :fullscreen #xmas-snow-canvas,
+  :-webkit-full-screen #xmas-snow-canvas {
+    z-index: 2147483600 !important;
+  }
+
+  .xmas-spotlight-overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+    background: rgba(5, 11, 22, 0);
+    backdrop-filter: blur(0px);
+    -webkit-backdrop-filter: blur(0px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    z-index: 2147483647;
+    transition:
+      opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+      background 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+      backdrop-filter 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0.65s linear;
+  }
+
+  .xmas-spotlight-overlay.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    background: rgba(5, 11, 22, 0.72);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+
+  .xmas-spotlight-frame {
+    max-width: min(82vw, 960px);
+    max-height: 82vh;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 28px 90px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(251, 191, 36, 0.45);
+    transform: scale(0.32) translateY(18px);
+    transform-origin: center center;
+    opacity: 0.15;
+    transition:
+      transform 1.05s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform, opacity;
+  }
+
+  .xmas-spotlight-overlay.is-open .xmas-spotlight-frame {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+
+  .xmas-spotlight-frame img {
+    display: block;
+    max-width: 100%;
+    max-height: 82vh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    background: #0b1628;
+  }
+
+  /* 常見內建放大/燈箱節點也拉高並套用緩出 */
+  [class*="lightbox"],
+  [class*="modal"].open,
+  [class*="modal"].active,
+  [class*="spotlight"].active,
+  [class*="zoom"].active {
+    z-index: 2147483640 !important;
+    transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.7s ease !important;
+  }
+</style>
+
 </head>
 <body>
 
@@ -4443,6 +4523,87 @@ const CLEAN_GROUPS={"管理組": ["翁美慧", "林羽婕", "張嘉琳"], "研�
 
   placeSnow();
   requestAnimationFrame(frame);
+})();
+</script>
+
+
+<script id="xmas-smooth-zoom-script">
+(function() {
+  if (document.getElementById("xmas-spotlight-overlay")) return;
+
+  const overlay = document.createElement("div");
+  overlay.id = "xmas-spotlight-overlay";
+  overlay.className = "xmas-spotlight-overlay";
+  overlay.innerHTML = '<div class="xmas-spotlight-frame"><img alt="放大畫作"></div>';
+  const imgEl = overlay.querySelector("img");
+
+  let hideTimer = null;
+
+  function syncHost() {
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    const host = fsEl || document.body || document.documentElement;
+    if (host && overlay.parentElement !== host) {
+      host.appendChild(overlay);
+    }
+  }
+
+  function closeSpotlight() {
+    overlay.classList.remove("is-open");
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => {
+      if (!overlay.classList.contains("is-open")) {
+        imgEl.removeAttribute("src");
+      }
+    }, 700);
+  }
+
+  function openSpotlight(src) {
+    if (!src) return;
+    clearTimeout(hideTimer);
+    syncHost();
+    imgEl.src = src;
+    overlay.classList.remove("is-open");
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        overlay.classList.add("is-open");
+      });
+    });
+  }
+
+  overlay.addEventListener("click", closeSpotlight);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeSpotlight();
+  });
+  document.addEventListener("fullscreenchange", syncHost);
+  document.addEventListener("webkitfullscreenchange", syncHost);
+
+  // 偵測聖誕樹畫作卡片被放大或點擊，改以平滑浮層呈現（不切斷原本旋轉邏輯）
+  function pickSrcFromEl(el) {
+    if (!el) return "";
+    const img = el.matches("img") ? el : el.querySelector("img");
+    if (img && (img.currentSrc || img.src)) return img.currentSrc || img.src;
+    const bg = getComputedStyle(el).backgroundImage || "";
+    const m = bg.match(/url\(["']?([^"')]+)["']?\)/);
+    return m ? m[1] : "";
+  }
+
+  document.addEventListener("click", (e) => {
+    const card = e.target.closest(".tree-card, .art-card, .ornament, .card-item, [data-artwork]");
+    if (!card || e.target.closest("button")) return;
+    const src = pickSrcFromEl(card);
+    if (!src) return;
+    // 若頁面已有內建大型 modal 顯示中則不重複開
+    const builtInOpen = Array.from(document.querySelectorAll('[class*="modal"], [class*="lightbox"]')).some(
+      (n) => n !== overlay && getComputedStyle(n).display !== "none" && parseFloat(getComputedStyle(n).opacity) > 0.6 && n.offsetWidth > 320
+    );
+    if (!builtInOpen) {
+      openSpotlight(src);
+    }
+  }, true);
+
+  // 暴露輕量控制接口，方便與既有「不定時放大」連動
+  window.xmasSmoothSpotlight = { open: openSpotlight, close: closeSpotlight };
+  syncHost();
 })();
 </script>
 
