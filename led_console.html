@@ -810,6 +810,32 @@
     pointer-events: none !important;
   }
 </style>
+<style id="ac-led-hero-strip-fix">
+  .tree-hero-stage,
+  .ac-hero-dark-box {
+    position: relative;
+    overflow: hidden !important;
+  }
+  .tree-hero-stage::before,
+  .tree-hero-stage::after,
+  .ac-hero-dark-box::before,
+  .ac-hero-dark-box::after {
+    content: none !important;
+    display: none !important;
+  }
+  .tree-hero-stage > [class*="top"],
+  .tree-hero-stage > [class*="bar"],
+  .tree-hero-stage > [class*="strip"],
+  .tree-hero-stage > [class*="header"],
+  .tree-hero-stage > [class*="pill"],
+  .ac-hero-dark-box > [class*="top"],
+  .ac-hero-dark-box > [class*="bar"],
+  .ac-hero-dark-box > [class*="strip"],
+  .ac-hero-dark-box > [class*="header"],
+  .ac-hero-dark-box > [class*="pill"] {
+    display: none !important;
+  }
+</style>
 </head>
 <body>
 
@@ -5296,6 +5322,43 @@ function runComputerDraw() {
   window.addEventListener("load", () => setTimeout(sweepTopEdge, 200));
   window.addEventListener("resize", sweepTopEdge);
   new MutationObserver(() => requestAnimationFrame(sweepTopEdge)).observe(document.body, {
+    childList: true,
+    subtree: true
+  });
+})();
+</script>
+<script id="ac-led-hero-strip-js">
+(() => {
+  function hideHeroTopStrip() {
+    const hero = document.querySelector(".tree-hero-stage, .ac-hero-dark-box");
+    if (!hero) return;
+    const hr = hero.getBoundingClientRect();
+
+    // 隱藏緊貼在深色框頂部內外 40px 且沒有畫作/星星的橫條
+    hero.querySelectorAll("*").forEach((el) => {
+      if (el === hero || el.closest("button, .controls, .bottom-controls, .footer-controls")) return;
+      if (el.querySelector("img, canvas, svg") || el.classList.contains("tree-star")) return;
+      const r = el.getBoundingClientRect();
+      if (r.width >= hr.width * 0.4 && r.height > 0 && r.height <= 42 && r.top <= hr.top + 36) {
+        el.style.setProperty("display", "none", "important");
+      }
+    });
+
+    // 隱藏深色框正上方同寬的殘留兄弟條
+    let prev = hero.previousElementSibling;
+    while (prev && !prev.matches("header, nav")) {
+      const pr = prev.getBoundingClientRect();
+      if (pr.height > 0 && pr.height <= 44 && pr.width >= hr.width * 0.5 && Math.abs(pr.bottom - hr.top) <= 32) {
+        prev.style.setProperty("display", "none", "important");
+        prev = prev.previousElementSibling;
+      } else {
+        break;
+      }
+    }
+  }
+  hideHeroTopStrip();
+  window.addEventListener("load", () => setTimeout(hideHeroTopStrip, 200));
+  new MutationObserver(() => requestAnimationFrame(hideHeroTopStrip)).observe(document.body, {
     childList: true,
     subtree: true
   });
