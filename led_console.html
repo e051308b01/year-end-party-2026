@@ -687,6 +687,76 @@
     display: none !important;
   }
 </style>
+<style id="ac-led-rwd-style">
+  /* 隱藏聖誕樹上誤入的卡片條／橫條飾片 */
+  .ac-tree-strip-hidden {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  /* 舞台等比自適應，避免桌機／手機裁切 */
+  .stage-wrap, .led-stage-wrap, .canvas-wrap, main > div:first-child {
+    max-width: 100%;
+  }
+
+  @media (max-width: 900px) {
+    header, .topbar, .nav-bar {
+      flex-wrap: wrap !important;
+      gap: 8px !important;
+      padding: 10px 14px !important;
+    }
+    header .brand, .brand {
+      font-size: 16px !important;
+      width: 100%;
+    }
+    header .actions, .nav-actions, .actions {
+      width: 100%;
+      display: flex !important;
+      flex-wrap: wrap !important;
+      gap: 6px !important;
+    }
+    header .btn, header a.btn, .actions .btn, .actions a.btn {
+      font-size: 12px !important;
+      padding: 7px 10px !important;
+      flex: 1 1 auto;
+      text-align: center;
+      justify-content: center;
+    }
+  }
+
+  @media (max-width: 640px) {
+    body {
+      overflow-x: hidden;
+    }
+    main {
+      padding: 10px !important;
+      gap: 12px !important;
+    }
+    .stage, .led-stage, .tree-stage, [class*="stage"] {
+      aspect-ratio: 4 / 3 !important;
+      min-height: 250px !important;
+      max-height: 62vh !important;
+      border-radius: 12px !important;
+    }
+    .controls, .bottom-controls, .footer-controls, .toolbar {
+      display: grid !important;
+      grid-template-columns: 1fr 1fr !important;
+      gap: 8px !important;
+      width: 100% !important;
+    }
+    .controls > button:last-child,
+    .bottom-controls > button:last-child,
+    .footer-controls > button:last-child {
+      grid-column: 1 / -1;
+    }
+    .controls button, .bottom-controls button, .footer-controls button {
+      width: 100%;
+      font-size: 13px !important;
+      padding: 10px 12px !important;
+    }
+  }
+</style>
 </head>
 <body>
 
@@ -5036,6 +5106,52 @@ function runComputerDraw() {
     clearTimeout(timer);
     timer = setTimeout(releaseBtn, 4500);
   }, true);
+})();
+</script>
+<script id="ac-led-rwd-runtime">
+(() => {
+  function cleanTreeStrayStrip() {
+    const stage = document.querySelector(".stage, .led-stage, .tree-stage, [class*='stage'], main canvas")?.closest("div") || document.body;
+    const candidates = stage.querySelectorAll("div, section, aside, span, p, article");
+    candidates.forEach((el) => {
+      if (el.closest("header, button, .controls, .bottom-controls, .footer-controls")) return;
+      if (el.querySelector("img, canvas, svg") && el.tagName === "DIV" && el.children.length > 8) return;
+
+      const rect = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      const isFixedOrAbs = style.position === "absolute" || style.position === "fixed";
+      const txt = (el.textContent || "").trim();
+
+      // 針對聖誕樹中央/側邊誤疊的窄高卡片條或空白橫條
+      const looksLikeStrayBar =
+        isFixedOrAbs &&
+        rect.width > 0 && rect.height > 0 &&
+        ((rect.width <= 46 && rect.height >= 120) || (rect.height <= 26 && rect.width >= 140)) &&
+        !el.querySelector("img") &&
+        txt.length <= 24;
+
+      // 針對樹上「一條卡片」樣式（非畫作縮圖、含邊框/背景且無圖片）
+      const looksLikeEmptyCardStrip =
+        !el.querySelector("img") &&
+        !el.classList.contains("star") &&
+        rect.width >= 18 && rect.height >= 18 &&
+        rect.width / Math.max(1, rect.height) > 4.5 &&
+        rect.height < 48 &&
+        el.closest("[class*='tree'], [class*='stage'], [class*='led']");
+
+      if (looksLikeStrayBar || looksLikeEmptyCardStrip) {
+        el.classList.add("ac-tree-strip-hidden");
+      }
+    });
+  }
+
+  cleanTreeStrayStrip();
+  window.addEventListener("load", cleanTreeStrayStrip);
+  window.addEventListener("resize", cleanTreeStrayStrip);
+  new MutationObserver(cleanTreeStrayStrip).observe(document.body, {
+    childList: true,
+    subtree: true
+  });
 })();
 </script>
 </body>
