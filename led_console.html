@@ -671,6 +671,16 @@
   }
 </style>
 
+<style id="memory-nav-static-style">
+  header .nav-memory-link, nav .nav-memory-link, .ac-console-bar .nav-memory-link, .nav-memory-link {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+    text-decoration: none !important;
+    vertical-align: middle !important;
+  }
+</style>
 </head>
 <body>
 
@@ -1064,7 +1074,7 @@
 <div class="ac-game-console-bar" id="acGameConsoleBar" role="toolbar" aria-label="115 尾牙遊戲控制台">
   <button type="button" class="ac-console-btn is-active" data-ac-key="hero">主視覺看板</button>
   
-  <a href="./memory_game.html" class="nav-memory-link" style="display:inline-flex;align-items:center;text-decoration:none;" target="_blank" rel="noopener noreferrer">記憶大考驗</a>
+  <a href="./memory_game.html" class="nav-memory-link ac-console-btn" target="_blank" rel="noopener noreferrer">記憶大考驗</a>
   
   
   
@@ -4938,106 +4948,6 @@ const CLEAN_GROUPS={"管理組": ["翁美慧", "林羽婕", "張嘉琳"], "研�
 
 
 
-
-<script id="lock-memory-nav-btn">
-(function() {
-  const GAME_URL = "./memory_game.html";
-  let timer = null;
-  let busy = false;
-
-  function lockNav() {
-    if (busy) return;
-    busy = true;
-    try {
-      // 1. 移除主視覺上方那條誤跑進去的灰底「記憶大考驗」橫條
-      document.querySelectorAll("div, section, p, a, button").forEach((el) => {
-        if (el.id === "xmas-topbar-memory-link") return;
-        if (el.closest("header, nav, .nav, .topbar, .navbar")) return;
-        const txt = (el.textContent || "").trim();
-        if (txt === "記憶大考驗" && el.children.length === 0) {
-          const r = el.getBoundingClientRect();
-          if (r.top > 90 && r.top < 320 && r.height < 100) {
-            el.remove();
-          }
-        }
-      });
-
-      // 2. 找到頂部導覽列「主視覺看板」
-      const headerBtns = Array.from(document.querySelectorAll("header button, header a, nav button, nav a, button, a"))
-        .filter((el) => el.id !== "xmas-topbar-memory-link");
-      const mainTab = headerBtns.find((el) => (el.textContent || "").trim() === "主視覺看板");
-      if (!mainTab || !mainTab.parentElement) return;
-      const navRow = mainTab.parentElement;
-
-      // 3. 清掉同列多餘的舊「記憶大考驗」節點
-      Array.from(navRow.children).forEach((child) => {
-        if (child.id !== "xmas-topbar-memory-link" && (child.textContent || "").trim() === "記憶大考驗") {
-          child.remove();
-        }
-      });
-
-      const refTab = Array.from(navRow.children).find((el) =>
-        ["全場實果", "遊戲結果紀錄表"].includes((el.textContent || "").trim())
-      ) || mainTab;
-      const refCs = getComputedStyle(refTab);
-
-      let link = document.getElementById("xmas-topbar-memory-link");
-      if (!link) {
-        link = document.createElement("a");
-        link.id = "xmas-topbar-memory-link";
-        link.href = GAME_URL;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.textContent = "記憶大考驗";
-      }
-
-      if (link.parentElement !== navRow || link.previousElementSibling !== mainTab) {
-        mainTab.insertAdjacentElement("afterend", link);
-      }
-
-      link.className = refTab.className || "";
-      link.style.cssText = [
-        "display:inline-flex",
-        "align-items:center",
-        "justify-content:center",
-        "height:" + refCs.height,
-        "line-height:1",
-        "padding:" + refCs.padding,
-        "margin:0",
-        "border-radius:" + refCs.borderRadius,
-        "font-family:" + refCs.fontFamily,
-        "font-size:" + refCs.fontSize,
-        "font-weight:" + refCs.fontWeight,
-        "white-space:nowrap",
-        "text-decoration:none",
-        "box-sizing:border-box",
-        "background:#fffbeb",
-        "color:#92400e",
-        "border:1px solid #f59e0b",
-        "cursor:pointer",
-        "flex:0 0 auto"
-      ].join(";");
-    } finally {
-      busy = false;
-    }
-  }
-
-  function scheduleLock() {
-    clearTimeout(timer);
-    timer = setTimeout(lockNav, 80);
-  }
-
-  lockNav();
-  [120, 400, 900, 1800, 3200].forEach((ms) => setTimeout(lockNav, ms));
-  window.addEventListener("resize", scheduleLock);
-
-  const headerHost = document.querySelector("header, nav") || document.body;
-  if (headerHost) {
-    const obs = new MutationObserver(scheduleLock);
-    obs.observe(headerHost, { childList: true, subtree: true });
-  }
-})();
-</script>
 
 </body>
 </html>
