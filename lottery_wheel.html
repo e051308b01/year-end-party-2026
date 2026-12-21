@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>115年歲末感恩派對｜人名俄羅斯轉盤 × 獎品選單</title>
+  <style>
+    :root {
+      --bg: #f6f1e7;
+      --card: #fffdf8;
+      --ink: #23201c;
+      --muted: #6c6459;
+      --line: #dfd5c5;
+      --accent: #b8732a;
+      --navy: #172336;
+      --green: #15803d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 14px 22px; background: var(--card); border-bottom: 1px solid var(--line);
+    }
+    .brand { font-weight: 800; font-size: 20px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn, a.btn {
+      appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+      padding: 9px 14px; border-radius: 10px; font-size: 14px; font-weight: 700;
+      text-decoration: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover:not(:disabled), a.btn:hover { border-color: var(--accent); background: #f5e6cf; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .btn.gold { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn.green { background: var(--green); color: #fff; border-color: var(--green); }
+
+    main { max-width: 1380px; margin: 20px auto 56px; padding: 0 18px; display: grid; gap: 18px; }
+    .panel {
+      background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px;
+      box-shadow: 0 6px 20px rgba(35, 32, 28, 0.05);
+    }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    select, input[type="number"] {
+      border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font-size: 14px; background: #fff;
+    }
+
+    .dual-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 980px) { .dual-grid { grid-template-columns: 1fr; } }
+
+    .box-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .box-title { font-size: 18px; font-weight: 800; }
+    .pill { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #efe7d8; color: var(--muted); }
+
+    .wheel-stage {
+      background: radial-gradient(circle at 50% 35%, #263b5c, #0f1724 78%);
+      border-radius: 16px; padding: 20px; color: #fff;
+      display: grid; place-items: center; gap: 14px; min-height: 360px;
+    }
+    .wheel-wrap { position: relative; width: 290px; height: 290px; display: grid; place-items: center; }
+    .pointer {
+      position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+      width: 0; height: 0; border-left: 13px solid transparent; border-right: 13px solid transparent;
+      border-top: 26px solid #f59e0b; z-index: 5; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.45));
+    }
+    .wheel {
+      width: 100%; height: 100%; border-radius: 50%; border: 6px solid #fbbf24;
+      transition: transform 3.2s cubic-bezier(0.14, 0.88, 0.22, 1);
+      overflow: hidden;
+    }
+    .wheel-hub {
+      position: absolute; width: 76px; height: 76px; border-radius: 50%;
+      background: #111827; border: 3px solid #fbbf24; z-index: 4;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+      padding: 4px;
+    }
+    .wheel-hub small { font-size: 10px; color: #fde68a; }
+    .wheel-hub strong { font-size: 14px; line-height: 1.15; word-break: break-all; }
+
+    .prize-marquee {
+      width: 100%; max-height: 250px; overflow-y: auto; display: grid; gap: 8px; padding-right: 4px;
+    }
+    .prize-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.16); font-size: 14px;
+    }
+    .prize-item.is-rolling { background: rgba(245, 158, 11, 0.25); border-color: #fbbf24; }
+    .prize-item.is-picked { background: #fef3c7; color: #111827; border-color: #f59e0b; font-weight: 800; }
+    .prize-item.is-empty { opacity: 0.42; }
+    .qty-input { width: 58px; text-align: center; padding: 4px 6px; font-weight: 700; }
+
+    .step-banner {
+      margin-top: 12px; padding: 12px 14px; border-radius: 12px;
+      background: #faf6ee; border: 1px solid var(--line);
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      font-size: 15px; font-weight: 700;
+    }
+    .winner-highlight { color: #b45309; font-size: 17px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 10px; border-bottom: 1px solid var(--line); text-align: left; }
+    th { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">115年歲末感恩派對｜人名俄羅斯轉盤 × 獎品選單</div>
+    <div class="actions">
+      <a class="btn" href="./bingo_draw.html">Bingo 選號台</a>
+      <a class="btn" href="./team_reveal.html">分組揭曉</a>
+      <button class="btn" id="exportCsvBtn" type="button">匯出中獎 CSV</button>
+      <button class="btn" id="resetWinnersBtn" type="button">清空紀錄並補滿獎品</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="toolbar">
+        <div class="group">
+          <label>名單範圍
+            <select id="poolScopeSelect">
+              <option value="players35" selected>遊戲參與者（35 人）</option>
+              <option value="all38">含館長與主持人（38 人）</option>
+            </select>
+          </label>
+          <label><input type="checkbox" id="noRepeatCheck" checked /> 排除已中獎</label>
+          <label>獎項池
+            <select id="prizePoolSelect">
+              <option value="game" selected>遊戲獎（35 份）</option>
+              <option value="allStaff">人人有獎（45 份）</option>
+              <option value="total80">全部獎項（80 份）</option>
+            </select>
+          </label>
+        </div>
+        <div class="group">
+          <button class="btn primary" id="spinNameBtn" type="button">1. 轉動人名轉盤</button>
+          <button class="btn gold" id="spinPrizeBtn" type="button" disabled>2. 抽獎品選單</button>
+        </div>
+      </div>
+      <div class="step-banner">
+        <span id="stepStatus">步驟 1：按下「轉動人名轉盤」抽出幸運夥伴</span>
+        <span class="winner-highlight" id="currentPair">目前配對：尚未抽出</span>
+      </div>
+    </section>
+
+    <section class="dual-grid">
+      <article class="panel">
+        <div class="box-head">
+          <div class="box-title">人名俄羅斯轉盤</div>
+          <span class="pill" id="namePoolCount">可抽 35 人</span>
+        </div>
+        <div class="wheel-stage">
+          <div class="wheel-wrap">
+            <div class="pointer"></div>
+            <div class="wheel" id="nameWheel"></div>
+            <div class="wheel-hub">
+              <small>WINNER</small>
+              <strong id="nameHubText">--</strong>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="box-head">
+          <div class="box-title">獎品選單（可手動調整剩餘份數）</div>
+          <span class="pill" id="prizeTotalCount">剩餘 35 份</span>
+        </div>
+        <div class="wheel-stage" style="align-content:start;">
+          <div class="prize-marquee" id="prizeList"></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="box-head">
+        <div class="box-title">中獎與配對紀錄</div>
+        <span class="pill" id="winnerCountPill">已抽 0 筆</span>
+      </div>
+      <table>
+        <thead>
+          <tr><th style="width:70px;">#</th><th style="width:160px;">得獎人</th><th>抽中獎品</th><th style="width:190px;">時間</th></tr>
+        </thead>
+        <tbody id="recordsBody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const PLAYERS_35 = [
+        "Catherine","Karen","雨致","紹元","佩淯","伯茉",
+        "懿玟","Tiffany","Fiona","佩蓉","岳祥","Emma",
+        "韋蓁","阿克","洛瀅","湘華","襄陵","雅文",
+        "芝婷","Sally","Jessica","Su","煊甯","Carol",
+        "Jacqueline","慧欣","Kate","蘇彧","茹邑","Drick",
+        "Maple","芸榕","欣柔","榮烜","Robert"
+      ];
+      const EXTRA_3 = ["館長", "Dori", "Eric"];
+
+      const PRIZES_BASE = [
+        { id: "candle", name: "雕塑蠟燭-3款（Suzon / Jean d'Aire / Balzac）", game: 2, allStaff: 3 },
+        { id: "rug", name: "造型地毯-2款（The Shade / Left Hand）", game: 2, allStaff: 2 },
+        { id: "puzzle", name: "The Shade 3D Puzzle", game: 2, allStaff: 3 },
+        { id: "tshirt", name: "富邦美術館 Logo T-Shirt-3色（米白/淡藍/黑）", game: 2, allStaff: 3 },
+        { id: "tote", name: "富邦美術館 Logo 托特包-2款（綠/藍）", game: 2, allStaff: 3 },
+        { id: "keychain", name: "金屬鑰匙圈-2款（The Shade / Left Hand）", game: 5, allStaff: 5 },
+        { id: "mat", name: "地墊-2款（睡蓮/洗衣房）", game: 5, allStaff: 5 },
+        { id: "cube", name: "富邦美術館魔術方塊", game: 5, allStaff: 5 },
+        { id: "paper", name: "印象派紙磚（7款）+ 文件夾（9款）", game: 5, allStaff: 8 },
+        { id: "rodin", name: "Rodin quotes 帆布袋-6色", game: 5, allStaff: 8 }
+      ];
+
+      const state = {
+        poolScope: "players35",
+        prizePool: "game",
+        noRepeat: true,
+        wonNames: new Set(),
+        prizeStock: {},
+        selectedName: null,
+        selectedPrize: null,
+        records: [],
+        wheelDeg: 0,
+        busy: false,
+        activeNames: []
+      };
+
+      const el = {
+        poolScopeSelect: document.getElementById("poolScopeSelect"),
+        prizePoolSelect: document.getElementById("prizePoolSelect"),
+        noRepeatCheck: document.getElementById("noRepeatCheck"),
+        spinNameBtn: document.getElementById("spinNameBtn"),
+        spinPrizeBtn: document.getElementById("spinPrizeBtn"),
+        stepStatus: document.getElementById("stepStatus"),
+        currentPair: document.getElementById("currentPair"),
+        nameWheel: document.getElementById("nameWheel"),
+        nameHubText: document.getElementById("nameHubText"),
+        namePoolCount: document.getElementById("namePoolCount"),
+        prizeList: document.getElementById("prizeList"),
+        prizeTotalCount: document.getElementById("prizeTotalCount"),
+        recordsBody: document.getElementById("recordsBody"),
+        winnerCountPill: document.getElementById("winnerCountPill"),
+        exportCsvBtn: document.getElementById("exportCsvBtn"),
+        resetWinnersBtn: document.getElementById("resetWinnersBtn")
+      };
+
+      function initStock() {
+        state.prizeStock = {};
+        PRIZES_BASE.forEach(p => {
+          if (state.prizePool === "game") state.prizeStock[p.id] = p.game;
+          else if (state.prizePool === "allStaff") state.prizeStock[p.id] = p.allStaff;
+          else state.prizeStock[p.id] = p.game + p.allStaff;
+        });
+      }
+
+      function getNameCandidates() {
+        const base = state.poolScope === "all38" ? [...PLAYERS_35, ...EXTRA_3] : [...PLAYERS_35];
+        return state.noRepeat ? base.filter(n => !state.wonNames.has(n)) : base;
+      }
+
+      function renderNameWheel(names) {
+        state.activeNames = names;
+        el.namePoolCount.textContent = `可抽 ${names.length} 人`;
+        if (!names.length) {
+          el.nameWheel.innerHTML = `<svg viewBox="0 0 290 290" width="100%" height="100%"><circle cx="145" cy="145" r="140" fill="#334155"/></svg>`;
+          return;
+        }
+        const cx = 145, cy = 145, r = 141, rText = 104;
+        const step = 360 / names.length;
+        const colors = ["#b91c1c","#d97706","#15803d","#1d4ed8","#7c3aed","#be123c","#0f766e"];
+        const parts = names.map((name, i) => {
+          const a0 = (i * step - 90 - step / 2) * Math.PI / 180;
+          const a1 = (i * step - 90 + step / 2) * Math.PI / 180;
+          const x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0);
+          const x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+          const large = step > 180 ? 1 : 0;
+          const mid = i * step - 90;
+          const tx = cx + rText * Math.cos(mid * Math.PI / 180);
+          const ty = cy + rText * Math.sin(mid * Math.PI / 180);
+          const label = name.length > 5 ? name.slice(0, 5) : name;
+          return `
+            <path d="M ${cx} ${cy} L ${x0.toFixed(1)} ${y0.toFixed(1)} A ${r} ${r} 0 ${large} 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z" fill="${colors[i % colors.length]}" stroke="#0f172a" stroke-width="1.2"/>
+            <text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" fill="#fff" font-size="${names.length > 24 ? 9.5 : 12}" font-weight="800" text-anchor="middle" dominant-baseline="central" transform="rotate(${(i*step).toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)})">${label}</text>
+          `;
+        });
+        el.nameWheel.innerHTML = `<svg viewBox="0 0 290 290" width="100%" height="100%">${parts.join("")}</svg>`;
+      }
+
+      function renderPrizeList(highlightId = null, rollingId = null) {
+        let total = 0;
+        el.prizeList.innerHTML = PRIZES_BASE.map(p => {
+          const qty = state.prizeStock[p.id] ?? 0;
+          total += qty;
+          const cls = ["prize-item"];
+          if (qty <= 0) cls.push("is-empty");
+          if (rollingId === p.id) cls.push("is-rolling");
+          if (highlightId === p.id) cls.push("is-picked");
+          return `
+            <div class="${cls.join(" ")}" data-pid="${p.id}">
+              <span>${p.name}</span>
+              <input class="qty-input" type="number" min="0" max="99" value="${qty}" data-qty-id="${p.id}" />
+            </div>
+          `;
+        }).join("");
+        el.prizeTotalCount.textContent = `剩餘 ${total} 份`;
+        el.prizeList.querySelectorAll(".qty-input").forEach(inp => {
+          inp.addEventListener("change", () => {
+            const id = inp.dataset.qtyId;
+            state.prizeStock[id] = Math.max(0, parseInt(inp.value, 10) || 0);
+            renderPrizeList(state.selectedPrize?.id || null, null);
+          });
+        });
+      }
+
+      function renderRecords() {
+        el.winnerCountPill.textContent = `已抽 ${state.records.length} 筆`;
+        el.recordsBody.innerHTML = [...state.records].reverse().map(r => `
+          <tr><td>#${r.seq}</td><td><strong>${r.name}</strong></td><td>${r.prize}</td><td>${r.time}</td></tr>
+        `).join("") || `<tr><td colspan="4" style="color:var(--muted);">尚無配對紀錄</td></tr>`;
+      }
+
+      function spinNameWheel() {
+        if (state.busy) return;
+        const candidates = getNameCandidates();
+        if (!candidates.length) return alert("沒有可抽的人名了！");
+        renderNameWheel(candidates);
+        state.busy = true;
+        el.spinNameBtn.disabled = true;
+        el.spinPrizeBtn.disabled = true;
+        el.stepStatus.textContent = "人名俄羅斯轉盤高速旋轉中...";
+
+        const idx = Math.floor(Math.random() * candidates.length);
+        const winner = candidates[idx];
+        const stepDeg = 360 / candidates.length;
+        const desiredMod = (360 - idx * stepDeg) % 360;
+        const currentMod = ((state.wheelDeg % 360) + 360) % 360;
+        const delta = (desiredMod - currentMod + 360) % 360;
+        state.wheelDeg += 360 * 6 + delta;
+        el.nameWheel.style.transform = `rotate(${state.wheelDeg}deg)`;
+
+        let tick = 0;
+        const iv = setInterval(() => {
+          tick++;
+          el.nameHubText.textContent = candidates[tick % candidates.length];
+          if (tick >= 24) {
+            clearInterval(iv);
+            el.nameHubText.textContent = winner;
+            state.selectedName = winner;
+            state.selectedPrize = null;
+            state.busy = false;
+            el.spinNameBtn.disabled = false;
+            el.spinPrizeBtn.disabled = false;
+            el.stepStatus.textContent = `已抽出「${winner}」！請按「2. 抽獎品選單」`;
+            el.currentPair.textContent = `目前配對：${winner}  →  待抽獎品`;
+            renderPrizeList(null, null);
+          }
+        }, 125);
+      }
+
+      function spinPrizeMenu() {
+        if (state.busy || !state.selectedName) return;
+        const available = PRIZES_BASE.filter(p => (state.prizeStock[p.id] ?? 0) > 0);
+        if (!available.length) return alert("獎品選單已全數抽完！");
+
+        state.busy = true;
+        el.spinNameBtn.disabled = true;
+        el.spinPrizeBtn.disabled = true;
+        el.stepStatus.textContent = `為「${state.selectedName}」跑獎品選單中...`;
+
+        let tick = 0;
+        const target = available[Math.floor(Math.random() * available.length)];
+        const iv = setInterval(() => {
+          tick++;
+          const cur = available[tick % available.length];
+          renderPrizeList(null, cur.id);
+          if (tick >= 22) {
+            clearInterval(iv);
+            state.prizeStock[target.id] = Math.max(0, (state.prizeStock[target.id] ?? 0) - 1);
+            state.selectedPrize = target;
+            state.wonNames.add(state.selectedName);
+
+            const now = new Date(), p = (x) => String(x).padStart(2, "0");
+            const ts = `${now.getFullYear()}-${p(now.getMonth()+1)}-${p(now.getDate())} ${p(now.getHours())}:${p(now.getMinutes())}:${p(now.getSeconds())}`;
+            state.records.push({ seq: state.records.length + 1, name: state.selectedName, prize: target.name, time: ts });
+
+            el.currentPair.textContent = `目前配對：${state.selectedName}  🎁  ${target.name}`;
+            el.stepStatus.textContent = "配對完成！可按「1. 轉動人名轉盤」抽下一位";
+            renderPrizeList(target.id, null);
+            renderRecords();
+            renderNameWheel(getNameCandidates());
+            state.busy = false;
+            el.spinNameBtn.disabled = false;
+          }
+        }, 90);
+      }
+
+      el.poolScopeSelect.addEventListener("change", () => { state.poolScope = el.poolScopeSelect.value; renderNameWheel(getNameCandidates()); });
+      el.noRepeatCheck.addEventListener("change", () => { state.noRepeat = el.noRepeatCheck.checked; renderNameWheel(getNameCandidates()); });
+      el.prizePoolSelect.addEventListener("change", () => { state.prizePool = el.prizePoolSelect.value; initStock(); renderPrizeList(null, null); });
+      el.spinNameBtn.addEventListener("click", spinNameWheel);
+      el.spinPrizeBtn.addEventListener("click", spinPrizeMenu);
+
+      el.exportCsvBtn.addEventListener("click", () => {
+        const rows = ["seq,winner,prize,time", ...state.records.map(r => `${r.seq},"${r.name}","${r.prize}","${r.time}"`)];
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" }));
+        a.download = "christmas_lottery_winners.csv";
+        a.click();
+      });
+
+      el.resetWinnersBtn.addEventListener("click", () => {
+        if (!confirm("確定要清空所有中獎紀錄並恢復獎品份數嗎？")) return;
+        state.wonNames.clear();
+        state.records = [];
+        state.selectedName = null;
+        state.selectedPrize = null;
+        el.spinPrizeBtn.disabled = true;
+        el.nameHubText.textContent = "--";
+        el.currentPair.textContent = "目前配對：尚未抽出";
+        el.stepStatus.textContent = "步驟 1：按下「轉動人名轉盤」抽出幸運夥伴";
+        initStock();
+        renderPrizeList(null, null);
+        renderRecords();
+        renderNameWheel(getNameCandidates());
+      });
+
+      initStock();
+      renderNameWheel(getNameCandidates());
+      renderPrizeList(null, null);
+      renderRecords();
+    })();
+  </script>
+</body>
+</html>
