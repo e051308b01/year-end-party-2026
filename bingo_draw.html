@@ -346,48 +346,61 @@
   .flip-card.is-dim { opacity: 0.45; }
 </style>
 
-<style id="ac-marquee-flyup-style">
+<style id="ac-marquee-single-style">
   .marquee-box {
     width: 100%;
-    background: rgba(15, 23, 42, 0.82);
-    border: 1px solid rgba(245, 158, 11, 0.55);
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(245, 158, 11, 0.5);
     border-radius: 12px;
     padding: 12px;
     display: grid;
     gap: 10px;
   }
+  .marquee-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .slot-ball {
+    width: 72px;
+    height: 72px;
+    border-radius: 14px;
+    background: #1e293b;
+    border: 1px solid #475569;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
   .marquee-track-wrap {
     overflow: hidden;
-    height: 156px;
     width: 100%;
+    height: auto;
     border-radius: 10px;
     background: #0b1220;
-    padding: 10px 12px;
-    position: relative;
+    padding: 10px 0;
   }
   .marquee-track {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    display: flex !important;
+    flex-direction: row !important;
     gap: 8px;
-    width: 100%;
-    transform: translateY(0);
-    transition: transform 0.25s ease;
+    width: max-content;
+    filter: none !important;
+    animation: bingoSingleRowScroll 6s linear infinite;
+  }
+  .marquee-track.is-fast {
+    animation-duration: 0.9s !important;
   }
   .marquee-track.is-stopped {
-    animation: none !important;
-    transform: translateY(0);
-    filter: none;
+    animation-play-state: paused !important;
   }
-  .marquee-track.is-flyup {
-    animation: bingoFlyUp 0.52s linear infinite !important;
-    filter: blur(0.6px);
-  }
-  @keyframes bingoFlyUp {
-    0%   { transform: translateY(18px); }
-    100% { transform: translateY(-190px); }
+  @keyframes bingoSingleRowScroll {
+    0%   { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
   }
   .marquee-chip {
-    height: 54px;
+    min-width: 56px;
+    height: 56px;
     border-radius: 10px;
     background: #1e293b;
     border: 1px solid #475569;
@@ -397,6 +410,7 @@
     align-items: center;
     justify-content: center;
     font-weight: 700;
+    flex-shrink: 0;
   }
   .marquee-chip small { font-size: 10px; color: #fbbf24; line-height: 1; }
   .marquee-chip span { font-size: 18px; line-height: 1.15; }
@@ -638,20 +652,20 @@
         const pool = [];
         for (let i = 1; i <= 75; i++) if (!used.has(i)) pool.push(i);
         const base = pool.length ? pool : Array.from({ length: 75 }, (_, i) => i + 1);
-        const loop = fast ? [...base, ...base] : base;
+        const loop = [...base, ...base];
         const pickedSet = new Set(picked);
         const slots = Array.from({ length: state.count }, (_, idx) => {
           const v = picked[idx];
           return `<div class="slot-ball"><span style="font-size:11px;color:#fbbf24;">${v ? colTag(v) : "BINGO"}</span><strong style="font-size:22px;">${v ?? "--"}</strong></div>`;
         }).join("");
-        const trackCls = ["marquee-track"];
-        if (fast) trackCls.push("is-flyup");
-        if (stopped) trackCls.push("is-stopped");
+        const cls = ["marquee-track"];
+        if (fast) cls.push("is-fast");
+        if (stopped) cls.push("is-stopped");
         el.modeSubArea.innerHTML = `
           <div class="marquee-box">
             <div class="marquee-strip">${slots}</div>
             <div class="marquee-track-wrap">
-              <div class="${trackCls.join(" ")}">
+              <div class="${cls.join(" ")}">
                 ${loop.map(n => `<div class="marquee-chip ${pickedSet.has(n) ? "is-hit" : ""}"><small>${colTag(n)}</small><span>${n}</span></div>`).join("")}
               </div>
             </div>
