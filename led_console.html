@@ -5026,5 +5026,38 @@ const CLEAN_GROUPS={"管理組": ["翁美慧", "林羽婕", "張嘉琳"], "研�
 })();
 </script>
 
+
+<script id="direct-jump-memory">
+(function() {
+  const GAME_URL = "./memory_game.html";
+
+  function isNavMemoryButton(el) {
+    if (!el || !el.matches("button, a, [role='button']")) return false;
+    const txt = (el.textContent || "").trim();
+    if (txt !== "記憶大考驗") return false;
+    // 排除頁內啟動列按鈕（若有）
+    if (el.closest("#xmas-mem-launch-bar")) return false;
+    // 優先攔截頂部導覽列 / header 內的按鈕，或一般分頁列按鈕
+    const r = el.getBoundingClientRect();
+    return Boolean(el.closest("header, nav, .topbar, .navbar, .nav")) || (r.top >= 0 && r.top < 180);
+  }
+
+  function handleJump(e) {
+    const targetEl = e.target.closest("button, a, [role='button']");
+    if (!isNavMemoryButton(targetEl)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (typeof e.stopImmediatePropagation === "function") {
+      e.stopImmediatePropagation();
+    }
+    window.location.href = GAME_URL;
+  }
+
+  // 在 capture 階段攔截，避免原分頁切換器先顯示「遊戲資訊」說明卡
+  document.addEventListener("pointerdown", handleJump, true);
+  document.addEventListener("click", handleJump, true);
+})();
+</script>
+
 </body>
 </html>
