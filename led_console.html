@@ -5440,5 +5440,39 @@ function runComputerDraw() {
   });
 })();
 </script>
+<script id="ac-led-hero-exact-fix">
+(() => {
+  function applyExactHeroFix() {
+    const heroes = document.querySelectorAll(".tree-hero-stage, .ac-hero-dark-box");
+    heroes.forEach((hero) => {
+      hero.style.setProperty("padding-top", "0px", "important");
+      hero.style.setProperty("border-top", "none", "important");
+      hero.style.setProperty("border-top-left-radius", "16px", "important");
+      hero.style.setProperty("border-top-right-radius", "16px", "important");
+      hero.style.setProperty("overflow", "hidden", "important");
+
+      // 若父層緊貼頂部有淺色/白色橫條遮罩，也一併收平
+      const parent = hero.parentElement;
+      if (parent && parent.tagName !== "BODY" && parent.tagName !== "MAIN") {
+        const pr = parent.getBoundingClientRect();
+        const hr = hero.getBoundingClientRect();
+        if (pr.height > 0 && pr.height - hr.height <= 24) {
+          parent.style.setProperty("padding-top", "0px", "important");
+        }
+      }
+    });
+  }
+
+  applyExactHeroFix();
+  window.addEventListener("load", () => setTimeout(applyExactHeroFix, 200));
+  window.addEventListener("resize", applyExactHeroFix);
+  new MutationObserver(() => requestAnimationFrame(applyExactHeroFix)).observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["style", "class"]
+  });
+})();
+</script>
 </body>
 </html>
