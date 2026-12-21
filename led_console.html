@@ -5027,80 +5027,41 @@ const CLEAN_GROUPS={"管理組": ["翁美慧", "林羽婕", "張嘉琳"], "研�
 </script>
 
 
-<script id="direct-jump-memory">
+
+<script id="force-blank-memory-tab">
 (function() {
   const GAME_URL = "./memory_game.html";
 
-  function isNavMemoryButton(el) {
-    if (!el || !el.matches("button, a, [role='button']")) return false;
-    const txt = (el.textContent || "").trim();
-    if (txt !== "記憶大考驗") return false;
-    // 排除頁內啟動列按鈕（若有）
-    if (el.closest("#xmas-mem-launch-bar")) return false;
-    // 優先攔截頂部導覽列 / header 內的按鈕，或一般分頁列按鈕
-    const r = el.getBoundingClientRect();
-    return Boolean(el.closest("header, nav, .topbar, .navbar, .nav")) || (r.top >= 0 && r.top < 180);
+  function syncAnchors() {
+    document.querySelectorAll('a[href*="memory_game.html"]').forEach((a) => {
+      a.setAttribute("target", "_blank");
+      a.setAttribute("rel", "noopener noreferrer");
+      a.removeAttribute("onclick");
+    });
   }
 
-  function handleJump(e) {
-    const targetEl = e.target.closest("button, a, [role='button']");
-    if (!isNavMemoryButton(targetEl)) return;
+  function forceNewTab(e) {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const el = e.target && e.target.closest ? e.target.closest('a[href*="memory_game.html"], button, [role="button"]') : null;
+    if (!el) return;
+    const href = (el.getAttribute("href") || "").toLowerCase();
+    const isMemLink = href.includes("memory_game.html");
+    const isMemBtn = !href && (el.textContent || "").trim() === "記憶大考驗" && !el.closest("#xmas-mem-launch-bar, table, .modal");
+    if (!isMemLink && !isMemBtn) return;
+
     e.preventDefault();
     e.stopPropagation();
-    if (typeof e.stopImmediatePropagation === "function") {
-      e.stopImmediatePropagation();
-    }
-    window.location.href = GAME_URL;
+    if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
+    const win = window.open(GAME_URL, "_blank", "noopener,noreferrer");
+    if (!win) window.location.assign(GAME_URL);
   }
 
-  // 在 capture 階段攔截，避免原分頁切換器先顯示「遊戲資訊」說明卡
-  document.addEventListener("pointerdown", handleJump, true);
-  document.addEventListener("click", handleJump, true);
-})();
-</script>
+  syncAnchors();
+  [100, 500, 1200].forEach((ms) => setTimeout(syncAnchors, ms));
+  const obs = new MutationObserver(syncAnchors);
+  if (document.documentElement) obs.observe(document.documentElement, { childList: true, subtree: true });
 
-
-
-<script id="target-blank-memory">
-(function() {
-  const GAME_URL = "./memory_game.html";
-
-  function applyBlankToLinks() {
-    document.querySelectorAll('a[href*="memory_game.html"]').forEach((a) => {
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-    });
-
-    document.querySelectorAll("button, [role='button']").forEach((btn) => {
-      if (btn.dataset.replacedMemory === "1") return;
-      const txt = (btn.textContent || "").trim();
-      if (txt !== "記憶大考驗") return;
-      if (btn.closest("#xmas-mem-launch-bar, table, .modal")) return;
-
-      const link = document.createElement("a");
-      link.href = GAME_URL;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.textContent = "記憶大考驗";
-      link.className = btn.className;
-      link.style.cssText = btn.style.cssText || "";
-      link.style.display = "inline-flex";
-      link.style.alignItems = "center";
-      link.style.justifyContent = "center";
-      link.style.textDecoration = "none";
-      link.dataset.replacedMemory = "1";
-
-      btn.replaceWith(link);
-    });
-  }
-
-  applyBlankToLinks();
-  [100, 400, 900, 1800].forEach((ms) => setTimeout(applyBlankToLinks, ms));
-
-  const obs = new MutationObserver(() => applyBlankToLinks());
-  if (document.documentElement) {
-    obs.observe(document.documentElement, { childList: true, subtree: true });
-  }
+  document.addEventListener("click", forceNewTab, true);
 })();
 </script>
 
