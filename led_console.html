@@ -1064,7 +1064,7 @@
 <div class="ac-game-console-bar" id="acGameConsoleBar" role="toolbar" aria-label="115 尾牙遊戲控制台">
   <button type="button" class="ac-console-btn is-active" data-ac-key="hero">主視覺看板</button>
   
-  <a href="./memory_game.html" class="nav-memory-link" style="display:inline-flex;align-items:center;text-decoration:none;">記憶大考驗</a>
+  <a href="./memory_game.html" class="nav-memory-link" style="display:inline-flex;align-items:center;text-decoration:none;" target="_blank" rel="noopener noreferrer">記憶大考驗</a>
   
   
   
@@ -5060,13 +5060,18 @@ const CLEAN_GROUPS={"管理組": ["翁美慧", "林羽婕", "張嘉琳"], "研�
 </script>
 
 
-<script id="replace-memory-nav-link">
+
+<script id="target-blank-memory">
 (function() {
   const GAME_URL = "./memory_game.html";
 
-  function replaceMemoryButtons() {
-    const candidates = Array.from(document.querySelectorAll("button, [role='button']"));
-    candidates.forEach((btn) => {
+  function applyBlankToLinks() {
+    document.querySelectorAll('a[href*="memory_game.html"]').forEach((a) => {
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+    });
+
+    document.querySelectorAll("button, [role='button']").forEach((btn) => {
       if (btn.dataset.replacedMemory === "1") return;
       const txt = (btn.textContent || "").trim();
       if (txt !== "記憶大考驗") return;
@@ -5074,6 +5079,8 @@ const CLEAN_GROUPS={"管理組": ["翁美慧", "林羽婕", "張嘉琳"], "研�
 
       const link = document.createElement("a");
       link.href = GAME_URL;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
       link.textContent = "記憶大考驗";
       link.className = btn.className;
       link.style.cssText = btn.style.cssText || "";
@@ -5087,10 +5094,10 @@ const CLEAN_GROUPS={"管理組": ["翁美慧", "林羽婕", "張嘉琳"], "研�
     });
   }
 
-  replaceMemoryButtons();
-  [100, 400, 900, 1800].forEach((ms) => setTimeout(replaceMemoryButtons, ms));
+  applyBlankToLinks();
+  [100, 400, 900, 1800].forEach((ms) => setTimeout(applyBlankToLinks, ms));
 
-  const obs = new MutationObserver(() => replaceMemoryButtons());
+  const obs = new MutationObserver(() => applyBlankToLinks());
   if (document.documentElement) {
     obs.observe(document.documentElement, { childList: true, subtree: true });
   }
