@@ -4937,131 +4937,68 @@ const CLEAN_GROUPS={"管理組": ["翁美慧", "林羽婕", "張嘉琳"], "研�
 </script>
 
 
-<script id="link-memory-game-page">
+
+<script id="clean-memory-nav-blank">
 (function() {
   const GAME_URL = "./memory_game.html";
 
-  function wireMemoryNavButtons() {
-    document.querySelectorAll("button, a").forEach((el) => {
-      if (el.dataset.memWired === "1") return;
+  function fixTopNav() {
+    // 1. 移除誤跑進主視覺上方的灰底「記憶大考驗」橫條
+    document.querySelectorAll("div, section, header, p").forEach((el) => {
+      if (el.closest("nav, .nav, .topbar, .navbar")) return;
       const txt = (el.textContent || "").trim();
-      if (txt === "記憶大考驗") {
-        el.dataset.memWired = "1";
-        // 保留原本分頁切換，同時在記憶大考驗面板頂部注入直連操作列
-        el.addEventListener("click", () => {
-          setTimeout(injectMemoryLauncher, 80);
-        }, true);
+      if (txt === "記憶大考驗" && el.children.length === 0 && el.offsetHeight > 0 && el.offsetHeight < 80) {
+        const rect = el.getBoundingClientRect();
+        if (rect.top > 90 && rect.top < 260) {
+          el.style.display = "none";
+        }
       }
     });
-  }
 
-  function injectMemoryLauncher() {
-    if (document.getElementById("xmas-mem-launch-bar")) return;
-    const headings = Array.from(document.querySelectorAll("h1, h2, h3, div"));
-    const targetHeading = headings.find(
-      (el) => (el.textContent || "").includes("記憶大考驗 (A Century Memory Match)")
-    );
-    if (!targetHeading || !targetHeading.parentElement) return;
+    // 2. 在頂部導覽列「主視覺看板」旁確保有正確的「記憶大考驗」新分頁連結
+    if (document.getElementById("xmas-topbar-memory-link")) return;
+    const allNavItems = Array.from(document.querySelectorAll("button, a"));
+    const mainTab = allNavItems.find((el) => (el.textContent || "").trim() === "主視覺看板");
+    if (!mainTab || !mainTab.parentElement) return;
 
-    const bar = document.createElement("div");
-    bar.id = "xmas-mem-launch-bar";
-    bar.style.cssText = [
-      "display:flex",
-      "flex-wrap:wrap",
-      "gap:10px",
+    // 若原本同層已有「記憶大考驗」，先隱藏避免重複
+    allNavItems.forEach((el) => {
+      if (el !== mainTab && el.id !== "xmas-topbar-memory-link" && (el.textContent || "").trim() === "記憶大考驗") {
+        if (el.parentElement === mainTab.parentElement) {
+          el.style.display = "none";
+        }
+      }
+    });
+
+    const link = document.createElement("a");
+    link.id = "xmas-topbar-memory-link";
+    link.href = GAME_URL;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "記憶大考驗";
+    link.className = mainTab.className || "";
+    link.style.cssText = [
+      "display:inline-flex",
       "align-items:center",
-      "margin:12px 0 18px",
-      "padding:12px 14px",
-      "border-radius:10px",
-      "background:#0f172a",
-      "border:1px solid #334155"
+      "justify-content:center",
+      "padding:6px 14px",
+      "border-radius:8px",
+      "background:#fffbeb",
+      "color:#92400e",
+      "border:1px solid #f59e0b",
+      "font-weight:700",
+      "font-size:14px",
+      "text-decoration:none",
+      "cursor:pointer"
     ].join(";");
 
-    const openTab = document.createElement("a");
-    openTab.href = GAME_URL;
-    openTab.target = "_blank";
-    openTab.rel = "noopener";
-    openTab.textContent = "開啟記憶大考驗操作頁（新分頁）";
-    openTab.style.cssText = "padding:8px 14px;border-radius:8px;background:#fbbf24;color:#0f172a;font-weight:800;text-decoration:none;";
-
-    const openHere = document.createElement("a");
-    openHere.href = GAME_URL;
-    openHere.textContent = "直接切換至此頁遊玩";
-    openHere.style.cssText = "padding:8px 14px;border-radius:8px;background:#1e293b;color:#f8fafc;border:1px solid #475569;font-weight:700;text-decoration:none;";
-
-    const toggleEmbed = document.createElement("button");
-    toggleEmbed.type = "button";
-    toggleEmbed.textContent = "內嵌操作畫面";
-    toggleEmbed.style.cssText = "padding:8px 14px;border-radius:8px;background:#0284c7;color:#fff;border:none;font-weight:700;cursor:pointer;";
-
-    const frameWrap = document.createElement("div");
-    frameWrap.id = "xmas-mem-frame-wrap";
-    frameWrap.style.cssText = "display:none;width:100%;margin-top:12px;border-radius:12px;overflow:hidden;border:1px solid #334155;";
-    frameWrap.innerHTML = '<iframe src="' + GAME_URL + '" style="width:100%;height:78vh;border:0;background:#0b1120;" allow="fullscreen"></iframe>';
-
-    toggleEmbed.addEventListener("click", () => {
-      const shown = frameWrap.style.display !== "none";
-      frameWrap.style.display = shown ? "none" : "block";
-      toggleEmbed.textContent = shown ? "內嵌操作畫面" : "收合內嵌畫面";
-    });
-
-    bar.appendChild(openTab);
-    bar.appendChild(openHere);
-    bar.appendChild(toggleEmbed);
-    bar.appendChild(frameWrap);
-
-    targetHeading.insertAdjacentElement("afterend", bar);
+    mainTab.insertAdjacentElement("afterend", link);
   }
 
-  wireMemoryNavButtons();
-  [200, 700, 1500].forEach((ms) => setTimeout(injectMemoryLauncher, ms));
-
-  const obs = new MutationObserver(() => {
-    wireMemoryNavButtons();
-    injectMemoryLauncher();
-  });
-  if (document.body) {
-    obs.observe(document.body, { childList: true, subtree: true });
-  }
-})();
-</script>
-
-
-
-<script id="force-blank-memory-tab">
-(function() {
-  const GAME_URL = "./memory_game.html";
-
-  function syncAnchors() {
-    document.querySelectorAll('a[href*="memory_game.html"]').forEach((a) => {
-      a.setAttribute("target", "_blank");
-      a.setAttribute("rel", "noopener noreferrer");
-      a.removeAttribute("onclick");
-    });
-  }
-
-  function forceNewTab(e) {
-    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    const el = e.target && e.target.closest ? e.target.closest('a[href*="memory_game.html"], button, [role="button"]') : null;
-    if (!el) return;
-    const href = (el.getAttribute("href") || "").toLowerCase();
-    const isMemLink = href.includes("memory_game.html");
-    const isMemBtn = !href && (el.textContent || "").trim() === "記憶大考驗" && !el.closest("#xmas-mem-launch-bar, table, .modal");
-    if (!isMemLink && !isMemBtn) return;
-
-    e.preventDefault();
-    e.stopPropagation();
-    if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
-    const win = window.open(GAME_URL, "_blank", "noopener,noreferrer");
-    if (!win) window.location.assign(GAME_URL);
-  }
-
-  syncAnchors();
-  [100, 500, 1200].forEach((ms) => setTimeout(syncAnchors, ms));
-  const obs = new MutationObserver(syncAnchors);
-  if (document.documentElement) obs.observe(document.documentElement, { childList: true, subtree: true });
-
-  document.addEventListener("click", forceNewTab, true);
+  fixTopNav();
+  [150, 500, 1200].forEach((ms) => setTimeout(fixTopNav, ms));
+  const obs = new MutationObserver(fixTopNav);
+  if (document.body) obs.observe(document.body, { childList: true, subtree: true });
 })();
 </script>
 
