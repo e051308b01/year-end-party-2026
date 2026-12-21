@@ -836,6 +836,33 @@
     display: none !important;
   }
 </style>
+<style id="ac-led-star-strip-fix">
+  /* 隱藏 Glasp 等擴充功能在畫面注入的浮動條 */
+  [id*="glasp"], [class*="glasp"] {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  /* 針對星星上方／深色框上緣的同底色橫條做精準收邊 */
+  .tree-hero-stage,
+  .ac-hero-dark-box {
+    position: relative;
+    overflow: hidden !important;
+  }
+  .ac-star-top-strip-hidden {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    pointer-events: none !important;
+  }
+</style>
 </head>
 <body>
 
@@ -5359,6 +5386,55 @@ function runComputerDraw() {
   hideHeroTopStrip();
   window.addEventListener("load", () => setTimeout(hideHeroTopStrip, 200));
   new MutationObserver(() => requestAnimationFrame(hideHeroTopStrip)).observe(document.body, {
+    childList: true,
+    subtree: true
+  });
+})();
+</script>
+<script id="ac-led-star-strip-js">
+(() => {
+  function cleanAboveStarStrip() {
+    const hero = document.querySelector(".tree-hero-stage, .ac-hero-dark-box");
+    const star = document.querySelector(".tree-star, [class*='star']");
+    if (!hero) return;
+
+    const hr = hero.getBoundingClientRect();
+    const starTop = star ? star.getBoundingClientRect().top : hr.top + 80;
+
+    // 1. 清理深色框內、位於星星上方或緊貼框頂緣的橫向卡片／條狀節點
+    hero.querySelectorAll("div, section, span, p, hr, aside, header").forEach((el) => {
+      if (el === hero || el.contains(star) || el.closest("button, .controls, .bottom-controls, .footer-controls")) return;
+      if (el.querySelector("img, svg") || el.id === "xmas-snow-canvas") return;
+
+      const r = el.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return;
+
+      const aboveStar = r.bottom <= starTop + 8 && r.top >= hr.top - 48;
+      const atBoxTop = r.top <= hr.top + 28 && r.height <= 44;
+      const wideStrip = r.width >= hr.width * 0.35 && r.height <= 52;
+
+      if ((aboveStar || atBoxTop) && wideStrip) {
+        el.classList.add("ac-star-top-strip-hidden");
+      }
+    });
+
+    // 2. 清理深色框正上方同寬的殘留兄弟節點（非 header/nav）
+    let prev = hero.previousElementSibling;
+    while (prev && !prev.matches("header, nav")) {
+      const pr = prev.getBoundingClientRect();
+      if (pr.height > 0 && pr.height <= 56 && pr.width >= hr.width * 0.45 && Math.abs(pr.bottom - hr.top) <= 36) {
+        prev.classList.add("ac-star-top-strip-hidden");
+        prev = prev.previousElementSibling;
+      } else {
+        break;
+      }
+    }
+  }
+
+  cleanAboveStarStrip();
+  window.addEventListener("load", () => setTimeout(cleanAboveStarStrip, 250));
+  window.addEventListener("resize", cleanAboveStarStrip);
+  new MutationObserver(() => requestAnimationFrame(cleanAboveStarStrip)).observe(document.body, {
     childList: true,
     subtree: true
   });
