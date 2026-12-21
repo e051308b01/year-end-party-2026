@@ -672,16 +672,18 @@
 </style>
 
 <style id="ac-nav-memory-static-guard">
-  .nav-memory-link {
+  header .nav-memory-link, nav .nav-memory-link, .ac-console-bar .nav-memory-link {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     white-space: nowrap !important;
     text-decoration: none !important;
   }
-  #acSubViewBody > a.nav-memory-link,
-  #acBingoDrawPanel > a.nav-memory-link,
-  main > a.nav-memory-link {
+  body > a.nav-memory-link,
+  main a.nav-memory-link,
+  #acSubViewBody a.nav-memory-link,
+  #acBingoDrawPanel a.nav-memory-link,
+  section a.nav-memory-link {
     display: none !important;
   }
 </style>
