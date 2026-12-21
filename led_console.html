@@ -863,6 +863,46 @@
     pointer-events: none !important;
   }
 </style>
+<style id="ac-led-final-polish">
+  /* 切除深色框最上緣殘留的白色／淺色橫條 */
+  .tree-hero-stage,
+  .ac-hero-dark-box {
+    clip-path: inset(18px 0 0 0 round 16px) !important;
+    -webkit-clip-path: inset(18px 0 0 0 round 16px) !important;
+    margin-top: -18px !important;
+  }
+
+  /* 手機寬度 (<= 640px) 確保聖誕樹與底部按鈕列不裁切 */
+  @media (max-width: 640px) {
+    .tree-hero-stage,
+    .ac-hero-dark-box {
+      clip-path: inset(14px 0 0 0 round 14px) !important;
+      -webkit-clip-path: inset(14px 0 0 0 round 14px) !important;
+      margin-top: -14px !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      overflow: hidden !important;
+    }
+    .tree-scene {
+      transform: scale(0.62) !important;
+      transform-origin: center center !important;
+    }
+    #v2-bottom-right-controls,
+    .ac-v29-hero-ctrl-bar {
+      position: relative !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      transform: none !important;
+      width: 100% !important;
+      justify-content: center !important;
+      flex-wrap: wrap !important;
+      gap: 6px !important;
+      padding: 8px 4px !important;
+      box-sizing: border-box !important;
+    }
+  }
+</style>
 </head>
 <body>
 
