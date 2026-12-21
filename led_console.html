@@ -4975,45 +4975,16 @@ function runComputerDraw() {
 
 
 
-<script id="ac-final-stability">
+<script id="fix-bingo-hard-reset">
 (function() {
-  function cleanStrayMemoryBar() {
-    document.querySelectorAll("div, section, p, a, button").forEach((el) => {
-      if (el.closest("header, nav, .ac-console-bar, .nav-bar, #acConsoleNav")) return;
-      const t = (el.textContent || "").trim();
-      if (t === "記憶大考驗" && el.children.length === 0) {
-        const r = el.getBoundingClientRect();
-        if (r.height > 0 && r.height < 90 && r.top > 80 && r.top < 360) {
-          el.remove();
-        }
-      }
-    });
-  }
-
-  let stuckAt = 0;
-  setInterval(() => {
-    cleanStrayMemoryBar();
-    const btn = document.getElementById("acBingoStartDrawBtn");
-    if (!btn) return;
-    const locked = btn.disabled || btn.getAttribute("aria-disabled") === "true";
-    if (locked) {
-      if (!stuckAt) stuckAt = Date.now();
-      else if (Date.now() - stuckAt > 6500 && typeof __acForceUnlockDraw === "function") {
-        __acForceUnlockDraw();
-        stuckAt = 0;
-      }
-    } else {
-      stuckAt = 0;
-    }
-  }, 1200);
-})();
-</script>
-<script id="fix-wheel-unlock">
-(function() {
-  const DRAW_COUNT_ID = "acBingoDrawCount";
   const START_BTN_ID = "acBingoStartDrawBtn";
+  const DRAW_COUNT_ID = "acBingoDrawCount";
 
-  function forceUnlockWheel() {
+  function hardResetDrawButton() {
+    const oldBtn = document.getElementById(START_BTN_ID);
+    if (!oldBtn) return;
+
+    // 嘗試解除全域/視窗層級的鎖定旗標
     try {
       if (typeof state !== "undefined" && state) {
         state.spinning = false;
@@ -5021,63 +4992,81 @@ function runComputerDraw() {
       }
     } catch (e) {}
 
-    const btn = document.getElementById(START_BTN_ID);
-    if (btn) {
-      btn.disabled = false;
-      btn.removeAttribute("disabled");
-      btn.removeAttribute("aria-disabled");
-      btn.style.pointerEvents = "auto";
-      btn.style.opacity = "";
-    }
+    try {
+      if (window.__acWheelTimer) { clearInterval(window.__acWheelTimer); window.__acWheelTimer = null; }
+      if (window.__acMarqueeTimer) { clearInterval(window.__acMarqueeTimer); window.__acMarqueeTimer = null; }
+    } catch (e) {}
+
+    oldBtn.disabled = false;
+    oldBtn.removeAttribute("disabled");
+    oldBtn.removeAttribute("aria-disabled");
+    oldBtn.style.pointerEvents = "auto";
+    oldBtn.style.opacity = "1";
   }
 
-  function removeStrayMemoryChip() {
+  function cleanStrayMemoryChip() {
     document.querySelectorAll("a, button, div").forEach((el) => {
-      if (el.id === "xmas-topbar-memory-link" || el.classList.contains("nav-memory-link")) return;
+      if (el.classList.contains("nav-memory-link") || el.id === "xmas-topbar-memory-link") return;
       if (el.closest("header, nav, .ac-console-bar, .nav-bar, #acConsoleNav")) return;
       const t = (el.textContent || "").trim();
       if (t === "記憶大考驗" && el.children.length === 0) {
         const r = el.getBoundingClientRect();
-        if (r.height > 0 && r.height < 90 && r.top > 90 && r.top < 360) {
+        if (r.height > 0 && r.height < 90 && r.top > 80 && r.top < 420) {
           el.remove();
         }
       }
     });
   }
 
-  // 監聽已開出數量變化（代表轉盤已結算），短延遲後確保按鈕解鎖
-  let lastCountText = "";
-  let unlockTimer = null;
-
+  // 每次「已開出數量」變動後 600ms 做一次硬解鎖
+  let lastCount = "";
+  let timer = null;
   const obs = new MutationObserver(() => {
-    removeStrayMemoryChip();
-    const countEl = document.getElementById(DRAW_COUNT_ID);
-    const cur = countEl ? (countEl.textContent || "").trim() : "";
-    if (cur && cur !== lastCountText) {
-      lastCountText = cur;
-      clearTimeout(unlockTimer);
-      unlockTimer = setTimeout(forceUnlockWheel, 450);
+    cleanStrayMemoryChip();
+    const el = document.getElementById(DRAW_COUNT_ID);
+    const cur = el ? (el.textContent || "").trim() : "";
+    if (cur && cur !== lastCount) {
+      lastCount = cur;
+      clearTimeout(timer);
+      timer = setTimeout(hardResetDrawButton, 600);
     }
   });
-
   if (document.body) {
     obs.observe(document.body, { childList: true, subtree: true, characterData: true });
   }
 
-  // 點擊「開始選號」後若超過 3.2 秒仍鎖定，直接解鎖
+  // 點擊「開始選號」後若 4.5s 仍鎖定，強制解鎖
   document.addEventListener("click", (e) => {
     const btn = e.target && e.target.closest ? e.target.closest("#" + START_BTN_ID) : null;
     if (!btn) return;
-    clearTimeout(unlockTimer);
-    unlockTimer = setTimeout(forceUnlockWheel, 3200);
+    clearTimeout(timer);
+    timer = setTimeout(hardResetDrawButton, 4500);
   }, true);
 
-  // 快捷鍵：按 Space 或 Esc 也可立即救援解鎖
+  // 緊急救援快捷鍵：Ctrl/Cmd + Shift + U 或 F9
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") forceUnlockWheel();
-  });
+    if (e.key === "F9" || ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "u")) {
+      e.preventDefault();
+      hardResetDrawButton();
+    }
+  }, true);
 
-  setTimeout(removeStrayMemoryChip, 300);
+  // 暴露給 Console 隨時手動呼叫
+  window.acForceUnlockBingo = hardResetDrawButton;
+
+  setInterval(() => {
+    cleanStrayMemoryChip();
+    const btn = document.getElementById(START_BTN_ID);
+    if (btn && (btn.disabled || btn.getAttribute("aria-disabled") === "true")) {
+      if (!btn.dataset.lockStart) btn.dataset.lockStart = String(Date.now());
+      else if (Date.now() - Number(btn.dataset.lockStart) > 4500) {
+        delete btn.dataset.lockStart;
+        hardResetDrawButton();
+      }
+    } else if (btn) {
+      delete btn.dataset.lockStart;
+    }
+  }, 1000);
 })();
 </script>
 </body>
