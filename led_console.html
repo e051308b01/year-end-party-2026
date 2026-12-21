@@ -787,6 +787,29 @@
     pointer-events: none !important;
   }
 </style>
+<style id="ac-led-topstrip-v2">
+  .stage, .led-stage, .tree-stage, [class*="stage"], .tree-scene {
+    overflow: hidden !important;
+    border-top: 0 !important;
+  }
+  .stage::before, .led-stage::before, .tree-stage::before, .tree-scene::before,
+  .stage::after, .led-stage::after, .tree-stage::after, .tree-scene::after {
+    content: none !important;
+    display: none !important;
+  }
+  .ac-top-strip-hidden {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+</style>
 </head>
 <body>
 
@@ -5227,6 +5250,52 @@ function runComputerDraw() {
   window.addEventListener("load", () => setTimeout(hideTopEdgeStrip, 180));
   window.addEventListener("resize", hideTopEdgeStrip);
   new MutationObserver(() => requestAnimationFrame(hideTopEdgeStrip)).observe(document.body, {
+    childList: true,
+    subtree: true
+  });
+})();
+</script>
+<script id="ac-led-topstrip-v2-js">
+(() => {
+  function sweepTopEdge() {
+    const stage =
+      document.querySelector(".stage, .led-stage, .tree-stage, [class*='stage']") ||
+      document.querySelector("main > div");
+    if (!stage) return;
+
+    const sr = stage.getBoundingClientRect();
+    if (sr.width < 100 || sr.height < 100) return;
+
+    // 1. 清理舞台頂部 60px 內、無圖片/無畫布/無星號的橫條或卡片
+    stage.querySelectorAll("*").forEach((el) => {
+      if (el === stage || el.closest("button, .controls, .bottom-controls, .footer-controls")) return;
+      if (el.querySelector("img, canvas, svg")) return;
+      if (el.classList.contains("tree-star") || /star/i.test(el.className || "")) return;
+
+      const r = el.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return;
+
+      const inTopBand = r.top >= sr.top - 50 && r.bottom <= sr.top + 64;
+      const isBar = r.width >= sr.width * 0.45 && r.height <= 56;
+      if (inTopBand && isBar) {
+        el.classList.add("ac-top-strip-hidden");
+      }
+    });
+
+    // 2. 清理舞台緊鄰上方或第一層子節點中高度偏矮的同底色條
+    const firstChild = stage.firstElementChild;
+    if (firstChild && !firstChild.querySelector("img, canvas, svg")) {
+      const fr = firstChild.getBoundingClientRect();
+      if (fr.height > 0 && fr.height <= 64 && fr.width >= sr.width * 0.5) {
+        firstChild.classList.add("ac-top-strip-hidden");
+      }
+    }
+  }
+
+  sweepTopEdge();
+  window.addEventListener("load", () => setTimeout(sweepTopEdge, 200));
+  window.addEventListener("resize", sweepTopEdge);
+  new MutationObserver(() => requestAnimationFrame(sweepTopEdge)).observe(document.body, {
     childList: true,
     subtree: true
   });
