@@ -190,6 +190,55 @@
     th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; }
     th { color: var(--muted); font-weight: 600; }
     .status-note { font-size: 13px; color: var(--muted); }
+  
+    .stage.is-no-wheel { grid-template-columns: 1fr; }
+    .wheel-wrap.is-hidden { display: none; }
+    .marquee-box {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 12px;
+      padding: 12px;
+      display: grid;
+      gap: 10px;
+    }
+    .marquee-track-wrap {
+      overflow: hidden;
+      width: 100%;
+      border-radius: 10px;
+      background: #0b1220;
+      padding: 10px 0;
+      position: relative;
+    }
+    .marquee-track {
+      display: flex;
+      gap: 8px;
+      width: max-content;
+      animation: bingoTrackScroll 5.5s linear infinite;
+    }
+    .marquee-track.is-fast { animation-duration: 0.9s; }
+    .marquee-track.is-stopped { animation-play-state: paused; }
+    @keyframes bingoTrackScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .marquee-chip {
+      min-width: 54px;
+      height: 54px;
+      border-radius: 10px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .marquee-chip small { font-size: 10px; color: #fbbf24; line-height: 1; }
+    .marquee-chip span { font-size: 18px; line-height: 1.15; }
+
   </style>
 </head>
 <body>
@@ -375,6 +424,57 @@
         el.wheelEl.style.background = `conic-gradient(${stops.join(", ")})`;
       }
 
+      const stageEl = document.querySelector(".stage");
+      const wheelWrapEl = document.querySelector(".wheel-wrap");
+
+      function colTag(n) {
+        if (n <= 15) return "B";
+        if (n <= 30) return "I";
+        if (n <= 45) return "N";
+        if (n <= 60) return "G";
+        return "O";
+      }
+
+      function syncModeLayout() {
+        const isWheel = state.mode === "wheel";
+        wheelWrapEl?.classList.toggle("is-hidden", !isWheel);
+        stageEl?.classList.toggle("is-no-wheel", !isWheel);
+
+        if (state.mode === "marquee") {
+          renderMarqueeIdle();
+        } else if (state.mode !== "flip") {
+          el.modeSubArea.innerHTML = "";
+        }
+      }
+
+      function renderMarqueeIdle(picked = [], fast = false, stopped = false) {
+        const used = usedSet();
+        const pool = [];
+        for (let i = 1; i <= 75; i++) if (!used.has(i)) pool.push(i);
+        const loopNums = (pool.length ? pool : Array.from({ length: 75 }, (_, i) => i + 1));
+        const doubled = [...loopNums, ...loopNums];
+        const slots = Array.from({ length: state.count }, (_, idx) => {
+          const val = picked[idx];
+          return `
+            <div class="slot-ball" data-slot="${idx}">
+              <span style="font-size:11px;color:#fbbf24;">${val ? colTag(val) : "BINGO"}</span>
+              <strong style="font-size:22px;">${val ?? "--"}</strong>
+            </div>
+          `;
+        }).join("");
+
+        el.modeSubArea.innerHTML = `
+          <div class="marquee-box">
+            <div class="marquee-strip">${slots}</div>
+            <div class="marquee-track-wrap">
+              <div class="marquee-track ${fast ? "is-fast" : ""} ${stopped ? "is-stopped" : ""}">
+                ${doubled.map(n => `<div class="marquee-chip"><small>${colTag(n)}</small><span>${n}</span></div>`).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
       function renderBalls(nums) {
         el.resultBalls.innerHTML = (nums || []).map(n => `
           <div class="ball">
@@ -445,6 +545,9 @@
             el.wheelCol.textContent = colLetter(first);
             el.wheelCenterNum.textContent = String(first);
           }
+          if (state.mode === "marquee") {
+            renderMarqueeIdle(picked, false, true);
+          }
           if (state.recordMode === "auto") {
             commitNums(picked);
             unlockDrawing("本輪已完成｜可繼續下一輪");
@@ -471,10 +574,9 @@
         el.statusText.textContent = "抽號進行中...";
         clearTimers();
 
-        // 5 秒硬看門狗：無論任何情況必定解鎖
         state.watchdogTimer = setTimeout(() => {
           finishRound(picked);
-        }, 5000);
+        }, 6500);
 
         if (state.mode === "wheel") {
           state.wheelDeg += 360 * 4 + Math.floor(Math.random() * 360);
@@ -488,17 +590,19 @@
             if (tick >= 15) finishRound(picked);
           }, 95);
         } else if (state.mode === "marquee") {
-          el.modeSubArea.innerHTML = `<div class="marquee-strip">${picked.map(() => `<div class="slot-ball">--</div>`).join("")}</div>`;
+          renderMarqueeIdle([], true, false);
           let step = 0;
+          const totalSteps = 22;
           state.activeTimer = setInterval(() => {
             step++;
             const slots = el.modeSubArea.querySelectorAll(".slot-ball");
             slots.forEach((slot, idx) => {
-              const v = step >= 12 ? picked[idx] : (Math.floor(Math.random() * 75) + 1);
-              slot.innerHTML = `<span style="font-size:11px;color:#fbbf24;">${colLetter(v)}</span><strong style="font-size:20px;">${v}</strong>`;
+              const lockAt = totalSteps - (picked.length - idx) * 2;
+              const v = step >= lockAt ? picked[idx] : (Math.floor(Math.random() * 75) + 1);
+              slot.innerHTML = `<span style="font-size:11px;color:#fbbf24;">${colTag(v)}</span><strong style="font-size:22px;">${v}</strong>`;
             });
-            if (step >= 13) finishRound(picked);
-          }, 75);
+            if (step >= totalSteps) finishRound(picked);
+          }, 80);
         } else if (state.mode === "flip") {
           const used = usedSet();
           const deck = [...picked];
@@ -524,7 +628,7 @@
         state.mode = btn.dataset.mode;
         document.querySelectorAll("#modeGroup button").forEach(b => b.classList.toggle("is-active", b === btn));
         el.manualInputGroup.style.display = state.mode === "manual" ? "flex" : "none";
-        el.modeSubArea.innerHTML = "";
+        syncModeLayout();
         unlockDrawing("已切換模式｜可繼續抽號");
       });
 
@@ -532,6 +636,7 @@
         const v = Math.min(10, Math.max(1, parseInt(el.drawCountInput.value, 10) || 1));
         state.count = v;
         el.drawCountInput.value = String(v);
+        if (state.mode === "marquee") renderMarqueeIdle([], false, state.isDrawing ? false : true);
       });
 
       el.recordModeSelect.addEventListener("change", () => {
@@ -562,11 +667,13 @@
         saveHistory();
         renderBoard();
         renderHistory();
+        if (state.mode === "marquee") renderMarqueeIdle();
       });
 
       el.exportCsvBtn.addEventListener("click", () => {
         const rows = ["seq,numbers,time", ...state.history.map(h => `${h.seq},"${h.nums.join(" ")}","${h.time}"`)];
-        const blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const blob = new Blob(["﻿" + rows.join("
+")], { type: "text/csv;charset=utf-8;" });
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
         a.download = "bingo_history.csv";
@@ -582,6 +689,7 @@
         renderBalls([]);
         renderBoard();
         renderHistory();
+        syncModeLayout();
         unlockDrawing("已清空紀錄");
       });
 
