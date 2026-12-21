@@ -346,32 +346,67 @@
   .flip-card.is-dim { opacity: 0.45; }
 </style>
 
-<style id="ac-marquee-cover-style">
+<style id="ac-marquee-flyup-style">
   .marquee-box {
-    position: relative;
-    transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.36s ease;
-    z-index: 5;
-  }
-  .marquee-box.is-covering {
-    transform: translateY(-76px) scale(1.015);
-    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
-    z-index: 30;
-  }
-  .marquee-box.is-covering .marquee-track-wrap {
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s ease;
+    width: 100%;
+    background: rgba(15, 23, 42, 0.82);
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    border-radius: 12px;
+    padding: 12px;
+    display: grid;
+    gap: 10px;
   }
   .marquee-track-wrap {
-    transition: opacity 0.28s ease;
+    overflow: hidden;
+    height: 156px;
+    width: 100%;
+    border-radius: 10px;
+    background: #0b1220;
+    padding: 10px 12px;
+    position: relative;
   }
-  .board.is-dimmed-by-marquee {
-    opacity: 0.28;
-    filter: blur(1px);
-    transition: opacity 0.28s ease, filter 0.28s ease;
+  .marquee-track {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    gap: 8px;
+    width: 100%;
+    transform: translateY(0);
+    transition: transform 0.25s ease;
   }
+  .marquee-track.is-stopped {
+    animation: none !important;
+    transform: translateY(0);
+    filter: none;
+  }
+  .marquee-track.is-flyup {
+    animation: bingoFlyUp 0.52s linear infinite !important;
+    filter: blur(0.6px);
+  }
+  @keyframes bingoFlyUp {
+    0%   { transform: translateY(18px); }
+    100% { transform: translateY(-190px); }
+  }
+  .marquee-chip {
+    height: 54px;
+    border-radius: 10px;
+    background: #1e293b;
+    border: 1px solid #475569;
+    color: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+  }
+  .marquee-chip small { font-size: 10px; color: #fbbf24; line-height: 1; }
+  .marquee-chip span { font-size: 18px; line-height: 1.15; }
+  .marquee-chip.is-hit {
+    background: #fef3c7;
+    color: #111827;
+    border-color: #f59e0b;
+  }
+  .marquee-chip.is-hit small { color: #b45309; }
 </style>
-
 </head>
 <body>
   <div id="errBanner"></div>
@@ -533,7 +568,6 @@
       }
       function unlockDrawing(msg = "就緒｜可連續抽號") {
         el.modeSubArea?.querySelector(".marquee-box")?.classList.remove("is-covering");
-        el.boardGrid?.classList.remove("is-dimmed-by-marquee");
         clearTimers();
         state.isDrawing = false;
         el.startBtn.disabled = false;
@@ -604,17 +638,21 @@
         const pool = [];
         for (let i = 1; i <= 75; i++) if (!used.has(i)) pool.push(i);
         const base = pool.length ? pool : Array.from({ length: 75 }, (_, i) => i + 1);
-        const loop = [...base, ...base];
+        const loop = fast ? [...base, ...base] : base;
+        const pickedSet = new Set(picked);
         const slots = Array.from({ length: state.count }, (_, idx) => {
           const v = picked[idx];
           return `<div class="slot-ball"><span style="font-size:11px;color:#fbbf24;">${v ? colTag(v) : "BINGO"}</span><strong style="font-size:22px;">${v ?? "--"}</strong></div>`;
         }).join("");
+        const trackCls = ["marquee-track"];
+        if (fast) trackCls.push("is-flyup");
+        if (stopped) trackCls.push("is-stopped");
         el.modeSubArea.innerHTML = `
           <div class="marquee-box">
             <div class="marquee-strip">${slots}</div>
             <div class="marquee-track-wrap">
-              <div class="marquee-track ${fast ? "is-fast" : ""} ${stopped ? "is-stopped" : ""}">
-                ${loop.map(n => `<div class="marquee-chip"><small>${colTag(n)}</small><span>${n}</span></div>`).join("")}
+              <div class="${trackCls.join(" ")}">
+                ${loop.map(n => `<div class="marquee-chip ${pickedSet.has(n) ? "is-hit" : ""}"><small>${colTag(n)}</small><span>${n}</span></div>`).join("")}
               </div>
             </div>
           </div>
@@ -779,12 +817,8 @@
           }
           if (state.mode === "marquee") {
             renderMarqueeTrack(picked, false, true);
-            const mBox = el.modeSubArea.querySelector(".marquee-box");
-            if (mBox) mBox.classList.remove("is-covering");
-            if (el.boardGrid) el.boardGrid.classList.remove("is-dimmed-by-marquee");
-          } else {
-            if (el.boardGrid) el.boardGrid.classList.remove("is-dimmed-by-marquee");
-          }
+            } else {
+            }
           if (state.recordMode === "auto") {
             commitNums(picked);
             unlockDrawing("本輪已完成｜可繼續下一輪");
@@ -836,9 +870,6 @@
           }, 95);
         } else if (state.mode === "marquee") {
           renderMarqueeTrack([], true, false);
-          const mBox = el.modeSubArea.querySelector(".marquee-box");
-          if (mBox) mBox.classList.add("is-covering");
-          if (el.boardGrid) el.boardGrid.classList.add("is-dimmed-by-marquee");
           let step = 0;
           const total = 22;
           state.activeTimer = setInterval(() => {
