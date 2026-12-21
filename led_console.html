@@ -904,31 +904,18 @@
   }
 </style>
 <style id="ac-led-fs-center-fix">
-  /* 全螢幕時讓舞台鋪滿、深色底一致、樹形垂直置中不切星星 */
-  :fullscreen .tree-hero-stage,
-  :fullscreen .ac-hero-dark-box,
-  :-webkit-full-screen .tree-hero-stage,
-  :-webkit-full-screen .ac-hero-dark-box {
-    width: 100vw !important;
-    height: 100vh !important;
-    max-width: 100vw !important;
-    max-height: 100vh !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    border-radius: 0 !important;
-    clip-path: none !important;
-    -webkit-clip-path: none !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
+  html:fullscreen, html:-webkit-full-screen,
+  body:fullscreen, body:-webkit-full-screen,
+  :fullscreen .tree-hero-stage, :fullscreen .ac-hero-dark-box,
+  :-webkit-full-screen .tree-hero-stage, :-webkit-full-screen .ac-hero-dark-box {
     background: radial-gradient(ellipse at 50% 42%, #13264a 0%, #091224 68%, #050913 100%) !important;
-    overflow: hidden !important;
   }
-
-  .tree-hero-stage.ac-fs-active,
-  .ac-hero-dark-box.ac-fs-active {
+  :fullscreen .tree-hero-stage, :fullscreen .ac-hero-dark-box,
+  :-webkit-full-screen .tree-hero-stage, :-webkit-full-screen .ac-hero-dark-box {
     width: 100vw !important;
     height: 100vh !important;
+    max-width: none !important;
+    max-height: none !important;
     margin: 0 !important;
     padding: 0 !important;
     border-radius: 0 !important;
@@ -937,25 +924,7 @@
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-  }
-
-  .ac-fs-active .tree-scene,
-  :fullscreen .tree-scene,
-  :-webkit-full-screen .tree-scene {
-    position: relative !important;
-    top: 0 !important;
-    left: 0 !important;
-    margin: auto !important;
-    transform-origin: center center !important;
-  }
-
-  /* 減少全螢幕旋轉時的卡片拖尾/殘影 */
-  .ac-fs-active .tree-card,
-  .ac-fs-active .art-card,
-  :fullscreen .tree-card,
-  :fullscreen .art-card {
-    transition: box-shadow 0.2s ease, opacity 0.2s ease !important;
-    will-change: transform, opacity;
+    overflow: hidden !important;
   }
 </style>
 </head>
@@ -5598,39 +5567,38 @@ function runComputerDraw() {
 </script>
 <script id="ac-led-fs-center-js">
 (() => {
-  function syncFullscreenTree() {
-    const fsEl = document.fullscreenElement || document.webkitFullscreenElement || null;
-    const heroes = document.querySelectorAll(".tree-hero-stage, .ac-hero-dark-box");
-
-    heroes.forEach((hero) => {
-      const isFs = Boolean(fsEl && (fsEl === hero || fsEl.contains(hero) || hero.contains(fsEl)));
-      hero.classList.toggle("ac-fs-active", isFs);
-
-      const scene = hero.querySelector(".tree-scene") || hero.querySelector(".tree-rotator")?.parentElement;
+  function applyFsLayout() {
+    const fs = document.fullscreenElement || document.webkitFullscreenElement || null;
+    const targets = document.querySelectorAll(".tree-hero-stage, .ac-hero-dark-box");
+    targets.forEach((hero) => {
+      const scene = hero.querySelector(".tree-scene") || hero.firstElementChild;
       if (!scene) return;
-
-      if (isFs) {
-        const vw = window.innerWidth;
-        const vh = window.innerHeight;
+      if (fs) {
         const rect = scene.getBoundingClientRect();
-        const baseW = Math.max(480, rect.width || 760);
-        const baseH = Math.max(420, rect.height || 640);
-        const scale = Math.max(0.45, Math.min(1.35, Math.min((vw * 0.88) / baseW, (vh * 0.82) / baseH)));
-        scene.style.setProperty("transform", `translateY(0px) scale(${scale.toFixed(3)})`, "important");
+        const bw = Math.max(420, rect.width || 760);
+        const bh = Math.max(380, rect.height || 620);
+        const s = Math.max(0.45, Math.min(1.25, Math.min((window.innerWidth * 0.86) / bw, (window.innerHeight * 0.78) / bh)));
+        scene.style.setProperty("position", "relative", "important");
+        scene.style.setProperty("top", "0px", "important");
+        scene.style.setProperty("left", "0px", "important");
+        scene.style.setProperty("margin", "0 auto", "important");
+        scene.style.setProperty("transform-origin", "center center", "important");
+        scene.style.setProperty("transform", `scale(${s.toFixed(3)})`, "important");
       } else {
-        scene.style.removeProperty("transform");
+        ["position", "top", "left", "margin", "transform-origin", "transform"].forEach((k) => scene.style.removeProperty(k));
       }
     });
-
-    window.dispatchEvent(new Event("resize"));
   }
-
-  document.addEventListener("fullscreenchange", () => setTimeout(syncFullscreenTree, 60));
-  document.addEventListener("webkitfullscreenchange", () => setTimeout(syncFullscreenTree, 60));
+  const kick = () => {
+    applyFsLayout();
+    requestAnimationFrame(applyFsLayout);
+    setTimeout(applyFsLayout, 180);
+    setTimeout(applyFsLayout, 500);
+  };
+  document.addEventListener("fullscreenchange", kick);
+  document.addEventListener("webkitfullscreenchange", kick);
   window.addEventListener("resize", () => {
-    if (document.fullscreenElement || document.webkitFullscreenElement) {
-      syncFullscreenTree();
-    }
+    if (document.fullscreenElement || document.webkitFullscreenElement) applyFsLayout();
   });
 })();
 </script>
