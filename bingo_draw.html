@@ -475,6 +475,50 @@
         `;
       }
 
+      const stageEl = document.querySelector(".stage");
+      const wheelWrapEl = document.querySelector(".wheel-wrap");
+
+      function colTag(n) {
+        if (n <= 15) return "B";
+        if (n <= 30) return "I";
+        if (n <= 45) return "N";
+        if (n <= 60) return "G";
+        return "O";
+      }
+
+      function renderMarqueeTrack(picked = [], fast = false, stopped = false) {
+        const used = usedSet();
+        const pool = [];
+        for (let i = 1; i <= 75; i++) if (!used.has(i)) pool.push(i);
+        const base = pool.length ? pool : Array.from({ length: 75 }, (_, i) => i + 1);
+        const loop = [...base, ...base];
+        const slots = Array.from({ length: state.count }, (_, idx) => {
+          const v = picked[idx];
+          return `<div class="slot-ball" data-slot="${idx}"><span style="font-size:11px;color:#fbbf24;">${v ? colTag(v) : "BINGO"}</span><strong style="font-size:22px;">${v ?? "--"}</strong></div>`;
+        }).join("");
+        el.modeSubArea.innerHTML = `
+          <div class="marquee-box">
+            <div class="marquee-strip">${slots}</div>
+            <div class="marquee-track-wrap">
+              <div class="marquee-track ${fast ? "is-fast" : ""} ${stopped ? "is-stopped" : ""}">
+                ${loop.map(n => `<div class="marquee-chip"><small>${colTag(n)}</small><span>${n}</span></div>`).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function applyModeVisibility() {
+        const isWheel = state.mode === "wheel";
+        if (wheelWrapEl) wheelWrapEl.style.display = isWheel ? "" : "none";
+        if (stageEl) stageEl.style.gridTemplateColumns = isWheel ? "" : "1fr";
+        if (state.mode === "marquee") {
+          renderMarqueeTrack([], false, false);
+        } else if (state.mode !== "flip") {
+          el.modeSubArea.innerHTML = "";
+        }
+      }
+
       function renderBalls(nums) {
         el.resultBalls.innerHTML = (nums || []).map(n => `
           <div class="ball">
@@ -546,7 +590,7 @@
             el.wheelCenterNum.textContent = String(first);
           }
           if (state.mode === "marquee") {
-            renderMarqueeIdle(picked, false, true);
+            renderMarqueeTrack(picked, false, true);
           }
           if (state.recordMode === "auto") {
             commitNums(picked);
@@ -590,7 +634,7 @@
             if (tick >= 15) finishRound(picked);
           }, 95);
         } else if (state.mode === "marquee") {
-          renderMarqueeIdle([], true, false);
+          renderMarqueeTrack([], true, false);
           let step = 0;
           const totalSteps = 22;
           state.activeTimer = setInterval(() => {
@@ -629,6 +673,7 @@
         document.querySelectorAll("#modeGroup button").forEach(b => b.classList.toggle("is-active", b === btn));
         el.manualInputGroup.style.display = state.mode === "manual" ? "flex" : "none";
         syncModeLayout();
+        applyModeVisibility();
         unlockDrawing("已切換模式｜可繼續抽號");
       });
 
