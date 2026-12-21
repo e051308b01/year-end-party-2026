@@ -189,13 +189,70 @@
     .marquee-chip small { font-size: 10px; color: #fbbf24; }
     .marquee-chip span { font-size: 18px; }
 
-    .flip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 10px; width: 100%; }
-    .flip-card {
-      height: 82px; border-radius: 12px; border: 1px solid #64748b;
-      background: #1e293b; color: #f8fafc; font-weight: 700;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    .flip-panel { display: grid; gap: 12px; width: 100%; }
+    .flip-hint {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      font-size: 14px; color: #fde68a;
     }
-    .flip-card.is-picked { background: #fef3c7; color: #111827; border-color: #f59e0b; }
+    .flip-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+      gap: 12px;
+      width: 100%;
+      perspective: 1000px;
+    }
+    .flip-card {
+      height: 118px;
+      cursor: pointer;
+      background: transparent;
+      border: none;
+      padding: 0;
+      perspective: 900px;
+    }
+    .flip-card.is-locked { cursor: default; }
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .flip-card.is-flipped .flip-card-inner {
+      transform: rotateY(180deg);
+    }
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 14px;
+      backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
+    }
+    .flip-front {
+      background: linear-gradient(155deg, #273b5c, #132036);
+      border: 2px solid #94a3b8;
+      color: #f8fafc;
+      font-size: 18px;
+      letter-spacing: 0.08em;
+    }
+    .flip-front small { font-size: 11px; color: #cbd5e1; margin-top: 4px; font-weight: 600; letter-spacing: 0.02em; }
+    .flip-card:hover:not(.is-flipped):not(.is-locked) .flip-front {
+      border-color: #fbbf24;
+      transform: translateY(-2px);
+    }
+    .flip-back {
+      transform: rotateY(180deg);
+      background: linear-gradient(160deg, #fffbeb, #fde68a);
+      border: 2px solid #f59e0b;
+      color: #1f2937;
+    }
+    .flip-back .col { font-size: 14px; color: #b45309; }
+    .flip-back .num { font-size: 32px; line-height: 1.05; }
+    .flip-card.is-dim { opacity: 0.52; }
 
     .board { display: grid; grid-template-columns: repeat(15, 1fr); gap: 6px; }
     @media (max-width: 720px) { .board { grid-template-columns: repeat(5, 1fr); } }
@@ -313,7 +370,9 @@
         wheelDeg: 0,
         isDrawing: false,
         activeTimer: null,
-        watchdogTimer: null
+        watchdogTimer: null,
+        flipDeck: [],
+        flipPicked: []
       };
 
       const el = {
@@ -397,12 +456,98 @@
         `;
       }
 
+      function startFlipDeck() {
+        const used = usedSet();
+        const pool = [];
+        for (let i = 1; i <= 75; i++) if (!used.has(i)) pool.push(i);
+        if (!pool.length) {
+          alert("75 個號碼已全數開出！");
+          return;
+        }
+        // 洗牌
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        const deckSize = Math.min(pool.length, Math.max(8, state.count + 4));
+        state.flipDeck = pool.slice(0, deckSize);
+        state.flipPicked = [];
+        state.isDrawing = true;
+        el.startBtn.disabled = true;
+        el.statusText.textContent = `請主持人點選翻開 ${state.count} 張卡片`;
+        renderFlipDeck(false);
+      }
+
+      function renderFlipDeck(locked = false) {
+        const pickedSet = new Set(state.flipPicked);
+        const remain = Math.max(0, state.count - state.flipPicked.length);
+        const hintText = locked
+          ? `本輪已翻出：${state.flipPicked.map(fmtNum).join("、")}`
+          : `請主持人點選卡片（還需選 ${remain} 張 / 共 ${state.count} 張）`;
+
+        const cardsHtml = state.flipDeck.map((n, idx) => {
+          const isFlipped = pickedSet.has(n);
+          const cls = ["flip-card"];
+          if (isFlipped) cls.push("is-flipped");
+          if (locked) cls.push("is-locked");
+          if (locked && !isFlipped) cls.push("is-dim");
+          return `
+            <button type="button" class="${cls.join(" ")}" data-flip-num="${n}" aria-label="卡片 ${idx + 1}">
+              <div class="flip-card-inner">
+                <div class="flip-face flip-front">AC<small>第 ${idx + 1} 張</small></div>
+                <div class="flip-face flip-back"><span class="col">${colTag(n)}</span><span class="num">${n}</span></div>
+              </div>
+            </button>
+          `;
+        }).join("");
+
+        el.modeSubArea.innerHTML = `
+          <div class="flip-panel">
+            <div class="flip-hint">
+              <span>${hintText}</span>
+              <span style="color:#cbd5e1;font-size:12px;">點擊卡片即 3D 翻面揭曉</span>
+            </div>
+            <div class="flip-grid">${cardsHtml}</div>
+          </div>
+        `;
+
+        if (!locked) {
+          el.modeSubArea.querySelectorAll(".flip-card").forEach((card) => {
+            card.addEventListener("click", () => {
+              if (!state.isDrawing || state.mode !== "flip") return;
+              const num = parseInt(card.dataset.flipNum, 10);
+              if (state.flipPicked.includes(num)) return;
+              if (state.flipPicked.length >= state.count) return;
+
+              card.classList.add("is-flipped");
+              state.flipPicked.push(num);
+              renderBalls(state.flipPicked);
+
+              const left = Math.max(0, state.count - state.flipPicked.length);
+              if (left > 0) {
+                el.statusText.textContent = `已翻開 ${state.flipPicked.length} / ${state.count}，請再選 ${left} 張`;
+                const hintEl = el.modeSubArea.querySelector(".flip-hint span");
+                if (hintEl) hintEl.textContent = `請主持人點選卡片（還需選 ${left} 張 / 共 ${state.count} 張）`;
+              } else {
+                // 等 3D 翻牌動畫完成後再收尾寫入
+                setTimeout(() => {
+                  const chosen = [...state.flipPicked];
+                  renderFlipDeck(true);
+                  finishRound(chosen);
+                }, 680);
+              }
+            });
+          });
+        }
+      }
+
       function applyModeVisibility() {
         const isWheel = state.mode === "wheel";
         el.wheelWrap.classList.toggle("is-hidden", !isWheel);
         el.stage.classList.toggle("is-no-wheel", !isWheel);
         if (state.mode === "marquee") renderMarqueeTrack([], false, false);
-        else if (state.mode !== "flip") el.modeSubArea.innerHTML = "";
+        else if (state.mode === "flip") el.modeSubArea.innerHTML = `<div class="flip-panel"><div class="flip-hint"><span>點擊上方「開始選號」發出一組蓋牌，讓主持人點選翻牌</span></div></div>`;
+        else el.modeSubArea.innerHTML = "";
       }
 
       function renderBalls(nums) {
@@ -485,6 +630,10 @@
         if (state.isDrawing) return;
         const picked = pickFromPool(state.count);
         if (!picked.length) return alert("75 個號碼已全數開出！");
+        if (state.mode === "flip") {
+          startFlipDeck();
+          return;
+        }
         state.isDrawing = true;
         el.startBtn.disabled = true;
         el.statusText.textContent = "抽號進行中...";
@@ -517,15 +666,8 @@
             if (step >= total) finishRound(picked);
           }, 80);
         } else if (state.mode === "flip") {
-          const used = usedSet();
-          const deck = [...picked];
-          while (deck.length < Math.max(8, state.count + 4)) {
-            const r = Math.floor(Math.random() * 75) + 1;
-            if (!used.has(r) && !deck.includes(r)) deck.push(r);
-          }
-          deck.sort(() => Math.random() - 0.5);
-          el.modeSubArea.innerHTML = `<div class="flip-grid">${deck.map(n => `<div class="flip-card ${picked.includes(n) ? "is-picked" : ""}">${picked.includes(n) ? fmtNum(n) : "AC"}</div>`).join("")}</div>`;
-          finishRound(picked);
+          clearTimers();
+          startFlipDeck();
         } else {
           finishRound(picked);
         }
