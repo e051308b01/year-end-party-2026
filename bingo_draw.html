@@ -268,6 +268,83 @@
     th { color: var(--muted); font-weight: 600; }
     .status-note { font-size: 13px; color: var(--muted); }
   </style>
+<style id="ac-flip3d-style">
+  .flip-panel { display: grid; gap: 12px; width: 100%; }
+  .flip-hint {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    font-size: 14px; color: #fde68a;
+  }
+  .flip-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 14px;
+    width: 100%;
+  }
+  .flip-card {
+    height: 124px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    perspective: 1100px;
+  }
+  .flip-card.is-locked { cursor: default; }
+  .flip-card-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    -webkit-transform-style: preserve-3d;
+    transition: transform 0.72s cubic-bezier(0.2, 0.85, 0.25, 1);
+  }
+  .flip-card.is-flipping .flip-card-inner {
+    animation: flipSpin3D 0.72s cubic-bezier(0.2, 0.85, 0.25, 1) forwards;
+  }
+  .flip-card.is-flipped .flip-card-inner {
+    transform: rotateY(180deg);
+    -webkit-transform: rotateY(180deg);
+  }
+  @keyframes flipSpin3D {
+    0%   { transform: rotateY(0deg) scale(1); }
+    50%  { transform: rotateY(90deg) scale(1.06); }
+    100% { transform: rotateY(180deg) scale(1); }
+  }
+  .flip-face {
+    position: absolute;
+    inset: 0;
+    border-radius: 14px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.35);
+  }
+  .flip-front {
+    background: linear-gradient(155deg, #334155, #0f172a);
+    border: 2px solid #cbd5e1;
+    color: #f8fafc;
+    font-size: 20px;
+    letter-spacing: 0.08em;
+  }
+  .flip-front small { font-size: 11px; color: #fde68a; margin-top: 4px; font-weight: 600; }
+  .flip-card:hover:not(.is-flipped):not(.is-locked) .flip-front {
+    border-color: #fbbf24;
+    box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.35);
+  }
+  .flip-back {
+    transform: rotateY(180deg);
+    -webkit-transform: rotateY(180deg);
+    background: linear-gradient(160deg, #fffbeb, #f59e0b);
+    border: 2px solid #fef08a;
+    color: #111827;
+  }
+  .flip-back .col { font-size: 14px; color: #78350f; }
+  .flip-back .num { font-size: 34px; line-height: 1.05; }
+  .flip-card.is-dim { opacity: 0.45; }
+</style>
 </head>
 <body>
   <div id="errBanner"></div>
@@ -744,5 +821,163 @@
       applyModeVisibility();
     })();
   </script>
+<script id="ac-flip3d-runtime">
+(() => {
+  const modeGroup = document.getElementById("modeGroup");
+  const startBtn = document.getElementById("startDrawBtn");
+  const subArea = document.getElementById("modeSubArea");
+  const countInput = document.getElementById("drawCountInput");
+  const statusEl = document.getElementById("statusText");
+  const ballsEl = document.getElementById("resultBalls");
+  const boardEl = document.getElementById("boardGrid");
+  const historyBody = document.getElementById("historyBody");
+  const latestInfo = document.getElementById("latestInfo");
+  const progressEl = document.getElementById("progressText");
+  const recordSelect = document.getElementById("recordModeSelect");
+  const commitBtn = document.getElementById("commitPendingBtn");
+  if (!modeGroup || !startBtn || !subArea) return;
+
+  let isFlipMode = false;
+  let activeDeck = [];
+  let pickedNums = [];
+  let targetCount = 1;
+  let locked = false;
+
+  const colTag = (n) => n <= 15 ? "B" : n <= 30 ? "I" : n <= 45 ? "N" : n <= 60 ? "G" : "O";
+  const fmtNum = (n) => `${colTag(n)}-${String(n).padStart(2, "0")}`;
+
+  function getUsedSet() {
+    const used = new Set();
+    boardEl?.querySelectorAll(".cell.is-used").forEach((c) => {
+      const v = parseInt(c.textContent, 10);
+      if (!Number.isNaN(v)) used.add(v);
+    });
+    return used;
+  }
+
+  function renderTopBalls(nums) {
+    if (!ballsEl) return;
+    ballsEl.innerHTML = nums.map((n) => `
+      <div class="ball"><span class="col">${colTag(n)}</span><span class="num">${n}</span></div>
+    `).join("");
+  }
+
+  function syncBoardAndHistory(nums) {
+    const set = new Set(nums);
+    boardEl?.querySelectorAll(".cell").forEach((c) => {
+      const v = parseInt(c.textContent, 10);
+      c.classList.remove("is-latest");
+      if (set.has(v)) {
+        c.classList.add("is-used", "is-latest");
+      }
+    });
+    if (progressEl) {
+      const totalUsed = boardEl?.querySelectorAll(".cell.is-used").length || 0;
+      progressEl.textContent = `已開出 ${totalUsed} / 75（剩餘 ${75 - totalUsed}）`;
+    }
+    const now = new Date();
+    const p = (x) => String(x).padStart(2, "0");
+    const ts = `${now.getFullYear()}-${p(now.getMonth()+1)}-${p(now.getDate())} ${p(now.getHours())}:${p(now.getMinutes())}:${p(now.getSeconds())}`;
+    if (historyBody) {
+      const seq = (historyBody.querySelectorAll("tr").length || 0) + 1;
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>#${seq}</td><td>${nums.map((n) => `${fmtNum(n)} (${n})`).join("、")}</td><td>${ts}</td>`;
+      historyBody.prepend(tr);
+    }
+    if (latestInfo) {
+      latestInfo.textContent = `最新：${nums.map(fmtNum).join("、")} (${ts})`;
+    }
+  }
+
+  function dealCards() {
+    const used = getUsedSet();
+    const pool = [];
+    for (let i = 1; i <= 75; i++) if (!used.has(i)) pool.push(i);
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    targetCount = Math.min(10, Math.max(1, parseInt(countInput?.value || "1", 10) || 1));
+    const deckSize = Math.min(pool.length, Math.max(8, targetCount + 4));
+    activeDeck = pool.slice(0, deckSize);
+    pickedNums = [];
+    locked = false;
+    startBtn.disabled = true;
+    if (statusEl) statusEl.textContent = `請主持人點選翻開 ${targetCount} 張卡片`;
+
+    subArea.innerHTML = `
+      <div class="flip-panel">
+        <div class="flip-hint">
+          <span id="flipHintText">還需翻開 ${targetCount} 張（共 ${activeDeck.length} 張蓋牌）</span>
+          <span style="color:#cbd5e1;font-size:12px;">點擊卡片執行 3D 翻轉</span>
+        </div>
+        <div class="flip-grid">
+          ${activeDeck.map((n, idx) => `
+            <button type="button" class="flip-card" data-num="${n}">
+              <div class="flip-card-inner">
+                <div class="flip-face flip-front">AC<small>第 ${idx + 1} 張</small></div>
+                <div class="flip-face flip-back"><span class="col">${colTag(n)}</span><span class="num">${n}</span></div>
+              </div>
+            </button>
+          `).join("")}
+        </div>
+      </div>
+    `;
+
+    subArea.querySelectorAll(".flip-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        if (!isFlipMode || locked) return;
+        const num = parseInt(card.dataset.num, 10);
+        if (pickedNums.includes(num) || pickedNums.length >= targetCount) return;
+
+        card.classList.add("is-flipping", "is-flipped");
+        pickedNums.push(num);
+        renderTopBalls(pickedNums);
+
+        const left = targetCount - pickedNums.length;
+        const hint = document.getElementById("flipHintText");
+        if (left > 0) {
+          if (hint) hint.textContent = `已翻開 ${pickedNums.length}/${targetCount}，請再選 ${left} 張`;
+          if (statusEl) statusEl.textContent = `已翻開 ${pickedNums.length}/${targetCount}`;
+        } else {
+          locked = true;
+          setTimeout(() => {
+            subArea.querySelectorAll(".flip-card").forEach((c) => {
+              c.classList.add("is-locked");
+              if (!pickedNums.includes(parseInt(c.dataset.num, 10))) c.classList.add("is-dim");
+            });
+            if (recordSelect?.value === "manual") {
+              if (commitBtn) commitBtn.style.display = "inline-flex";
+              if (statusEl) statusEl.textContent = "已翻完，請按「寫入待確認號碼」";
+            } else {
+              syncBoardAndHistory(pickedNums);
+              if (statusEl) statusEl.textContent = "本輪已完成｜可繼續下一輪";
+            }
+            startBtn.disabled = false;
+          }, 760);
+        }
+      });
+    });
+  }
+
+  modeGroup.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-mode]");
+    if (!btn) return;
+    isFlipMode = btn.dataset.mode === "flip";
+    if (isFlipMode) {
+      locked = false;
+      startBtn.disabled = false;
+      subArea.innerHTML = `<div class="flip-panel"><div class="flip-hint"><span>按「開始選號」發出一組 3D 蓋牌，由主持人點選翻牌</span></div></div>`;
+    }
+  }, true);
+
+  startBtn.addEventListener("click", (e) => {
+    if (!isFlipMode) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    dealCards();
+  }, true);
+})();
+</script>
 </body>
 </html>
