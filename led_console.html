@@ -671,19 +671,19 @@
   }
 </style>
 
-<style id="ac-nav-memory-static-guard">
-  header .nav-memory-link, nav .nav-memory-link, .ac-console-bar .nav-memory-link {
+<style id="ac-v6-nav-guard">
+  .nav-memory-link {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     white-space: nowrap !important;
     text-decoration: none !important;
   }
-  body > a.nav-memory-link,
-  main a.nav-memory-link,
-  #acSubViewBody a.nav-memory-link,
-  #acBingoDrawPanel a.nav-memory-link,
-  section a.nav-memory-link {
+  /* 隱藏任何被塞進主內容區/卡片區外的重複「記憶大考驗」方塊 */
+  body > div:not(header):not(nav) .nav-memory-link,
+  main .nav-memory-link,
+  #acSubViewBody .nav-memory-link,
+  #acBingoDrawPanel .nav-memory-link {
     display: none !important;
   }
 </style>
@@ -3769,7 +3769,7 @@ function runComputerDraw() {
     const backBtn = document.getElementById("acBackHeroBtn") ||
       Array.from(document.querySelectorAll("button, a")).find(el => (el.textContent || "").includes("回到 AC 聖誕樹主視覺"));
 
-    if (topBar && tabBtns.length >= 4) {
+    if (topBar && tabBtns.length >= 4) { if (false) {
       topBar.classList.add("ac-v23-topbar-flex");
 
       const oldNavBox = tabBtns[0].parentElement;
@@ -4995,12 +4995,14 @@ function runComputerDraw() {
 
 
 
-<script id="ac-v5-clean-guard">
+<script id="ac-v6-draw-guard">
 (function() {
   const START_ID = "acBingoStartDrawBtn";
-  let lockedSince = 0;
+  const COUNT_ID = "acBingoDrawCount";
+  let lastCount = "";
+  let unlockTimer = null;
 
-  function softUnlock() {
+  function unlockBtn() {
     const btn = document.getElementById(START_ID);
     if (!btn) return;
     btn.disabled = false;
@@ -5008,34 +5010,45 @@ function runComputerDraw() {
     btn.removeAttribute("aria-disabled");
     btn.style.pointerEvents = "auto";
     btn.style.opacity = "";
-    lockedSince = 0;
   }
 
-  function hideStrayMemory() {
+  function hideStrayMemoryBox() {
     document.querySelectorAll("a, button, div").forEach((el) => {
       if (el.classList.contains("nav-memory-link")) return;
       if (el.closest("header, nav, .ac-console-bar, .ac-v23-inline-tabs, #acConsoleNav")) return;
       if ((el.textContent || "").trim() === "記憶大考驗" && el.children.length === 0) {
         const r = el.getBoundingClientRect();
-        if (r.height > 0 && r.height < 90 && r.top > 90 && r.top < 420) {
-          el.style.display = "none";
+        if (r.height > 0 && r.height < 90 && r.top > 90 && r.top < 450) {
+          el.remove();
         }
       }
     });
   }
 
-  setInterval(() => {
-    hideStrayMemory();
-    const btn = document.getElementById(START_ID);
-    if (!btn) return;
-    const isLocked = btn.disabled || btn.getAttribute("aria-disabled") === "true";
-    if (isLocked) {
-      if (!lockedSince) lockedSince = Date.now();
-      else if (Date.now() - lockedSince > 5000) softUnlock();
-    } else {
-      lockedSince = 0;
+  // 每次已開出數量更新後 350ms 確保按鈕解鎖，並移除內容區殘留方塊
+  const obs = new MutationObserver(() => {
+    hideStrayMemoryBox();
+    const cEl = document.getElementById(COUNT_ID);
+    const cur = cEl ? (cEl.textContent || "").trim() : "";
+    if (cur && cur !== lastCount) {
+      lastCount = cur;
+      clearTimeout(unlockTimer);
+      unlockTimer = setTimeout(unlockBtn, 350);
     }
-  }, 1000);
+  });
+  if (document.body) {
+    obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+
+  // 點擊開始選號後設 4 秒保底解鎖
+  document.addEventListener("click", (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest("#" + START_ID) : null;
+    if (!btn) return;
+    clearTimeout(unlockTimer);
+    unlockTimer = setTimeout(unlockBtn, 4000);
+  }, true);
+
+  setTimeout(hideStrayMemoryBox, 400);
 })();
 </script>
 </body>
