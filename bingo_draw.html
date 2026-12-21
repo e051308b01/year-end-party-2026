@@ -1134,5 +1134,76 @@
   }, true);
 })();
 </script>
+<script id="ac-double-clear-runtime">
+(() => {
+  const buttons = Array.from(document.querySelectorAll("button"));
+  const clearBtn = buttons.find(b => (b.textContent || "").trim().includes("清空紀錄"));
+  if (!clearBtn) return;
+
+  let armed = false;
+  let disarmTimer = null;
+  const origText = clearBtn.textContent.trim();
+
+  function resetArm() {
+    armed = false;
+    clearTimeout(disarmTimer);
+    clearBtn.textContent = origText;
+    clearBtn.style.outline = "";
+  }
+
+  function performFullClear() {
+    try {
+      const keys = Object.keys(localStorage).filter(k => /bingo|draw|history|party|115/i.test(k));
+      keys.forEach(k => localStorage.removeItem(k));
+    } catch (_) {}
+
+    document.querySelectorAll("#boardGrid .cell").forEach(c => {
+      c.classList.remove("is-used", "is-latest", "active", "selected");
+    });
+    const historyBody = document.getElementById("historyBody");
+    if (historyBody) historyBody.innerHTML = "";
+    const pendingList = document.getElementById("pendingList");
+    if (pendingList) pendingList.innerHTML = "";
+    const resultBalls = document.getElementById("resultBalls");
+    if (resultBalls) resultBalls.innerHTML = "";
+    const latestInfo = document.getElementById("latestInfo");
+    if (latestInfo) latestInfo.textContent = "最新：尚未開出號碼";
+    const progressEl = document.getElementById("progressText");
+    if (progressEl) progressEl.textContent = "已開出 0 / 75（剩餘 75）";
+    const statusEl = document.getElementById("statusText");
+    if (statusEl) statusEl.textContent = "已清空紀錄｜可開始新一輪";
+    const wheelCol = document.getElementById("wheelCol");
+    if (wheelCol) wheelCol.textContent = "BINGO";
+    const wheelCenterNum = document.getElementById("wheelCenterNum");
+    if (wheelCenterNum) wheelCenterNum.textContent = "--";
+  }
+
+  clearBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    if (!armed) {
+      const ok1 = confirm("【第 1 次確認】確定要清空目前所有 Bingo 開出紀錄嗎？");
+      if (!ok1) {
+        resetArm();
+        return;
+      }
+      armed = true;
+      clearBtn.textContent = "再按一次確認清空";
+      clearBtn.style.outline = "2px solid #dc2626";
+      disarmTimer = setTimeout(resetArm, 12000);
+      return;
+    }
+
+    const ok2 = confirm("【第 2 次最終確認】清空後無法復原，真的要全部歸零嗎？");
+    resetArm();
+    if (!ok2) return;
+
+    performFullClear();
+    // 若頁面有原生清空函式可觸發重繪，先清完狀態再以 location.reload() 確保 state/localStorage 同步
+    setTimeout(() => location.reload(), 120);
+  }, true);
+})();
+</script>
 </body>
 </html>
