@@ -643,6 +643,34 @@
   }
 </style>
 
+
+<style id="xmas-auto-zoom-style">
+  /* 讓自動放大/聚焦的畫作與浮層都享有緩出與最高層級 */
+  .xmas-auto-zoom-target {
+    position: relative !important;
+    z-index: 2147483645 !important;
+    transition:
+      transform 1.05s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.85s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    will-change: transform, opacity;
+  }
+
+  #xmas-spotlight-overlay.is-open {
+    transition:
+      opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+      background 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+      backdrop-filter 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0.85s linear !important;
+  }
+
+  #xmas-spotlight-overlay.is-open .xmas-spotlight-frame {
+    transition:
+      transform 1.25s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+</style>
+
 </head>
 <body>
 
@@ -4604,6 +4632,60 @@ const CLEAN_GROUPS={"管理組": ["翁美慧", "林羽婕", "張嘉琳"], "研�
   // 暴露輕量控制接口，方便與既有「不定時放大」連動
   window.xmasSmoothSpotlight = { open: openSpotlight, close: closeSpotlight };
   syncHost();
+})();
+</script>
+
+
+<script id="xmas-auto-zoom-script">
+(function() {
+  const ZOOM_ATTR_SELECTOR = [
+    ".zoomed", ".is-zoomed", ".spotlight-active", ".focus-card",
+    ".active-card", ".featured", ".pop-card", "[data-zoomed='true']"
+  ].join(",");
+
+  let lastAutoSrc = "";
+  let lastAutoAt = 0;
+
+  function extractSrc(el) {
+    if (!el) return "";
+    if (el.tagName === "IMG") return el.currentSrc || el.src || "";
+    const img = el.querySelector("img");
+    if (img && (img.currentSrc || img.src)) return img.currentSrc || img.src;
+    const bg = getComputedStyle(el).backgroundImage || "";
+    const m = bg.match(/url\(["']?([^"')]+)["']?\)/);
+    return m ? m[1] : "";
+  }
+
+  function boostNativeZoomElements() {
+    document.querySelectorAll(ZOOM_ATTR_SELECTOR).forEach((el) => {
+      if (el.id === "xmas-spotlight-overlay" || el.closest("#xmas-spotlight-overlay")) return;
+      el.classList.add("xmas-auto-zoom-target");
+      const src = extractSrc(el);
+      const now = Date.now();
+      if (src && src !== lastAutoSrc && now - lastAutoAt > 1800 && window.xmasSmoothSpotlight) {
+        lastAutoSrc = src;
+        lastAutoAt = now;
+        window.xmasSmoothSpotlight.open(src);
+      }
+    });
+  }
+
+  // 監聽 DOM 屬性與子節點變化，接住「不定時放大：開」的自動挑圖
+  const observer = new MutationObserver(() => {
+    boostNativeZoomElements();
+  });
+
+  if (document.body) {
+    observer.observe(document.body, {
+      attributes: true,
+      childList: true,
+      subtree: true,
+      attributeFilter: ["class", "style", "data-zoomed", "aria-expanded"]
+    });
+  }
+
+  // 輕量輪詢防漏（每 600ms 檢查一次）
+  setInterval(boostNativeZoomElements, 600);
 })();
 </script>
 
