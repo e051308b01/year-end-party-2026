@@ -601,5 +601,133 @@
       renderRecords();
     })();
   </script>
+<script id="ac-lottery-sfx">
+(() => {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return;
+  let ctx = null, muted = false, lastTick = 0, mode = "idle";
+
+  function ac() {
+    if (!ctx) ctx = new AudioCtx();
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    return ctx;
+  }
+
+  // 俄羅斯轉盤：象牙珠嗒嗒聲
+  function playRouletteTick() {
+    if (muted) return;
+    const now = performance.now();
+    if (now - lastTick < 68) return;
+    lastTick = now;
+    const c = ac(), t = c.currentTime;
+    const osc = c.createOscillator(), g = c.createGain();
+    osc.type = "square";
+    osc.frequency.setValueAtTime(1280 + Math.random() * 240, t);
+    osc.frequency.exponentialRampToValueAtTime(520, t + 0.025);
+    g.gain.setValueAtTime(0.045, t);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.03);
+    osc.connect(g).connect(c.destination);
+    osc.start(t); osc.stop(t + 0.035);
+  }
+
+  // 獎品滾輪：機械棘輪聲
+  function playRatchetTick() {
+    if (muted) return;
+    const now = performance.now();
+    if (now - lastTick < 85) return;
+    lastTick = now;
+    const c = ac(), t = c.currentTime;
+    const osc = c.createOscillator(), g = c.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(360, t);
+    osc.frequency.exponentialRampToValueAtTime(190, t + 0.04);
+    g.gain.setValueAtTime(0.05, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
+    osc.connect(g).connect(c.destination);
+    osc.start(t); osc.stop(t + 0.05);
+  }
+
+  // 人名定格：銅管重音
+  function playNameLock() {
+    if (muted) return;
+    const c = ac(), t = c.currentTime;
+    [196, 392, 587.33].forEach((f, i) => {
+      const osc = c.createOscillator(), g = c.createGain();
+      osc.type = i === 0 ? "sawtooth" : "triangle";
+      osc.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(i === 0 ? 0.12 : 0.09, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+      osc.connect(g).connect(c.destination);
+      osc.start(t); osc.stop(t + 0.4);
+    });
+  }
+
+  // 獎品配對完成：拆禮驚喜上揚琶音
+  function playPrizeFanfare() {
+    if (muted) return;
+    const c = ac(), t = c.currentTime;
+    [587.33, 739.99, 880, 1174.66, 1479.98].forEach((f, i) => {
+      const osc = c.createOscillator(), g = c.createGain();
+      osc.type = "sine";
+      const d = i * 0.075;
+      osc.frequency.setValueAtTime(f, t + d);
+      g.gain.setValueAtTime(0.0001, t + d);
+      g.gain.linearRampToValueAtTime(0.14, t + d + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + d + 0.55);
+      osc.connect(g).connect(c.destination);
+      osc.start(t + d); osc.stop(t + d + 0.6);
+    });
+  }
+
+  const actions = document.querySelector("header .actions") || document.querySelector("header");
+  if (actions && !document.getElementById("acLotSfxBtn")) {
+    const btn = document.createElement("button");
+    btn.id = "acLotSfxBtn";
+    btn.type = "button";
+    btn.className = "btn";
+    btn.textContent = "音效：開";
+    btn.addEventListener("click", () => {
+      muted = !muted;
+      btn.textContent = muted ? "音效：關" : "音效：開";
+      if (!muted) { ac(); playPrizeFanfare(); }
+    });
+    actions.prepend(btn);
+  }
+
+  document.getElementById("spinNameBtn")?.addEventListener("click", () => {
+    ac(); mode = "name";
+    let n = 0;
+    const iv = setInterval(() => {
+      n++;
+      if (mode !== "name" || n > 34) { clearInterval(iv); return; }
+      playRouletteTick();
+    }, 85);
+    setTimeout(() => { if (mode === "name") { mode = "idle"; playNameLock(); } }, 3150);
+  }, true);
+
+  const onPrizeStart = () => {
+    ac(); mode = "prize";
+    let n = 0;
+    const iv = setInterval(() => {
+      n++;
+      if (mode !== "prize" || n > 28) { clearInterval(iv); return; }
+      playRatchetTick();
+    }, 95);
+    setTimeout(() => { if (mode === "prize") { mode = "idle"; playPrizeFanfare(); } }, 2720);
+  };
+  document.getElementById("spinPrizeBtn")?.addEventListener("click", onPrizeStart, true);
+  document.getElementById("fullNextBtn")?.addEventListener("click", onPrizeStart, true);
+
+  const body = document.getElementById("recordsBody");
+  if (body) {
+    let prev = body.querySelectorAll("tr").length;
+    new MutationObserver(() => {
+      const cur = body.querySelectorAll("tr").length;
+      if (cur > prev) { mode = "idle"; playPrizeFanfare(); }
+      prev = cur;
+    }).observe(body, { childList: true });
+  }
+})();
+</script>
 </body>
 </html>

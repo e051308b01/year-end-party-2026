@@ -1691,5 +1691,147 @@ dealNextBatch(false);
 })();
 </script>
 
+<script id="ac-memory-sfx">
+(() => {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return;
+  let ctx = null, muted = false, lastFlipAt = 0;
+
+  function ac() {
+    if (!ctx) ctx = new AudioCtx();
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    return ctx;
+  }
+
+  // 紙卡翻面 + 柔和木琴點音
+  function playCardFlip() {
+    if (muted) return;
+    const now = performance.now();
+    if (now - lastFlipAt < 45) return;
+    lastFlipAt = now;
+    const c = ac(), t = c.currentTime;
+
+    // 輕量噪聲刷卡
+    const bufLen = Math.floor(c.sampleRate * 0.055);
+    const buf = c.createBuffer(1, bufLen, c.sampleRate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < bufLen; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / bufLen);
+    const noise = c.createBufferSource();
+    noise.buffer = buf;
+    const filter = c.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(1800, t);
+    filter.Q.value = 1.4;
+    const ng = c.createGain();
+    ng.gain.setValueAtTime(0.08, t);
+    ng.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+    noise.connect(filter).connect(ng).connect(c.destination);
+    noise.start(t);
+
+    // 木琴輕點
+    const osc = c.createOscillator(), g = c.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(523.25, t);
+    osc.frequency.exponentialRampToValueAtTime(659.25, t + 0.05);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.09, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.09);
+    osc.connect(g).connect(c.destination);
+    osc.start(t); osc.stop(t + 0.1);
+  }
+
+  // 配對成功：溫潤大九和弦琶音
+  function playMatch() {
+    if (muted) return;
+    const c = ac(), t = c.currentTime;
+    [523.25, 659.25, 783.99, 1174.66].forEach((freq, i) => {
+      const osc = c.createOscillator(), g = c.createGain();
+      osc.type = "sine";
+      const d = i * 0.065;
+      osc.frequency.setValueAtTime(freq, t + d);
+      g.gain.setValueAtTime(0.0001, t + d);
+      g.gain.linearRampToValueAtTime(0.13, t + d + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + d + 0.45);
+      osc.connect(g).connect(c.destination);
+      osc.start(t + d); osc.stop(t + d + 0.48);
+    });
+  }
+
+  // 未配對：低沉木魚悶響
+  function playMismatch() {
+    if (muted) return;
+    const c = ac(), t = c.currentTime;
+    const osc = c.createOscillator(), g = c.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(210, t);
+    osc.frequency.exponentialRampToValueAtTime(115, t + 0.16);
+    g.gain.setValueAtTime(0.14, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+    osc.connect(g).connect(c.destination);
+    osc.start(t); osc.stop(t + 0.2);
+  }
+
+  // 結算／看牌提示音
+  function playCue() {
+    if (muted) return;
+    const c = ac(), t = c.currentTime;
+    [440, 587.33].forEach((freq, i) => {
+      const osc = c.createOscillator(), g = c.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, t + i * 0.08);
+      g.gain.setValueAtTime(0.08, t + i * 0.08);
+      g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.08 + 0.22);
+      osc.connect(g).connect(c.destination);
+      osc.start(t + i * 0.08); osc.stop(t + i * 0.08 + 0.25);
+    });
+  }
+
+  const header = document.querySelector("header");
+  if (header && !document.getElementById("acMemSfxBtn")) {
+    const btn = document.createElement("button");
+    btn.id = "acMemSfxBtn";
+    btn.type = "button";
+    btn.className = "btn";
+    btn.textContent = "音效：開";
+    btn.addEventListener("click", () => {
+      muted = !muted;
+      btn.textContent = muted ? "音效：關" : "音效：開";
+      if (!muted) { ac(); playCue(); }
+    });
+    header.appendChild(btn);
+  }
+
+  document.addEventListener("click", (e) => {
+    const t = e.target;
+    if (!t) return;
+    if (t.closest(".card, .memory-card, [data-card], .tile")) {
+      ac();
+      playCardFlip();
+    } else if (t.closest("button")) {
+      const txt = (t.textContent || "").trim();
+      if (/看牌|結算|下一輪|換位|洗牌/.test(txt)) { ac(); playCue(); }
+    }
+  }, true);
+
+  // 偵測配對成功／失敗與分數變化
+  let prevText = document.body.innerText || "";
+  let settleTimer = null;
+  new MutationObserver(() => {
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => {
+      const cur = document.body.innerText || "";
+      if (cur === prevText) return;
+      const mPrev = (prevText.match(/(\d+)\s*\/\s*12/) || [])[1];
+      const mCur = (cur.match(/(\d+)\s*\/\s*12/) || [])[1];
+      if (mPrev !== undefined && mCur !== undefined && Number(mCur) > Number(mPrev)) {
+        playMatch();
+      } else if (/不符|再試|沒對上|miss/i.test(cur) && !/不符|再試|沒對上|miss/i.test(prevText)) {
+        playMismatch();
+      }
+      prevText = cur;
+    }, 180);
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
+})();
+</script>
 </body>
 </html>
