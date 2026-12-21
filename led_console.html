@@ -990,6 +990,47 @@
     transition: none !important;
   }
 </style>
+<style id="ac-led-fs-v5-css">
+  /* 移除深色舞台外圍金色框線（一般與全螢幕皆生效） */
+  .tree-hero-stage,
+  .ac-hero-dark-box,
+  :fullscreen .tree-hero-stage,
+  :fullscreen .ac-hero-dark-box,
+  :-webkit-full-screen .tree-hero-stage,
+  :-webkit-full-screen .ac-hero-dark-box {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  .tree-hero-stage::before,
+  .tree-hero-stage::after,
+  .ac-hero-dark-box::before,
+  .ac-hero-dark-box::after {
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  /* 全螢幕時降低高度感（往下沉、置中） */
+  :fullscreen .tree-hero-stage,
+  :fullscreen .ac-hero-dark-box,
+  :-webkit-full-screen .tree-hero-stage,
+  :-webkit-full-screen .ac-hero-dark-box {
+    padding-top: 132px !important;
+    padding-bottom: 56px !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  /* 全螢幕減少卡片下方金色拖尾殘影 */
+  :fullscreen .tree-card::after,
+  :fullscreen .art-card::after,
+  :-webkit-full-screen .tree-card::after,
+  :-webkit-full-screen .art-card::after {
+    display: none !important;
+    content: none !important;
+  }
+</style>
 </head>
 <body>
 
@@ -5738,6 +5779,34 @@ function runComputerDraw() {
 
   document.addEventListener("fullscreenchange", () => setTimeout(syncFsFrame, 60));
   document.addEventListener("webkitfullscreenchange", () => setTimeout(syncFsFrame, 60));
+})();
+</script>
+<script id="ac-led-fs-v5-js">
+(() => {
+  function lowerTreeInFullscreen() {
+    const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    document.querySelectorAll(".tree-hero-stage, .ac-hero-dark-box").forEach((hero) => {
+      hero.style.setProperty("border", "none", "important");
+      hero.style.setProperty("outline", "none", "important");
+      hero.style.setProperty("box-shadow", "none", "important");
+      const scene = hero.querySelector(".tree-scene");
+      if (!scene) return;
+      if (active) {
+        scene.style.setProperty("margin-top", "72px", "important");
+        scene.style.setProperty("transform", "translateY(28px) scale(0.94)", "important");
+      } else {
+        scene.style.removeProperty("margin-top");
+        scene.style.removeProperty("transform");
+      }
+    });
+  }
+
+  lowerTreeInFullscreen();
+  document.addEventListener("fullscreenchange", () => setTimeout(lowerTreeInFullscreen, 80));
+  document.addEventListener("webkitfullscreenchange", () => setTimeout(lowerTreeInFullscreen, 80));
+  window.addEventListener("resize", () => {
+    if (document.fullscreenElement || document.webkitFullscreenElement) lowerTreeInFullscreen();
+  });
 })();
 </script>
 </body>
