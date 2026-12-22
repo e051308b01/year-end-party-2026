@@ -1186,6 +1186,30 @@
     transform-origin: center center !important;
   }
 </style>
+<style id="ac-led-fs-v10-css">
+  :fullscreen .tree-hero-stage,
+  :fullscreen .ac-hero-dark-box,
+  :-webkit-full-screen .tree-hero-stage,
+  :-webkit-full-screen .ac-hero-dark-box {
+    width: 100vw !important;
+    height: 100vh !important;
+    padding: 128px 24px 64px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: radial-gradient(ellipse at 50% 58%, #152b52 0%, #070d1a 78%) !important;
+  }
+
+  :fullscreen .tree-scene,
+  :fullscreen .ac-hero-dark-box .tree-scene,
+  :-webkit-full-screen .tree-scene,
+  :-webkit-full-screen .ac-hero-dark-box .tree-scene {
+    top: auto !important;
+    margin: 0 auto !important;
+    transform: translate3d(0, 56px, 0) scale(0.84) !important;
+    transform-origin: center center !important;
+  }
+</style>
 </head>
 <body>
 
@@ -6097,6 +6121,26 @@ function runComputerDraw() {
   }
   paintOnce();
   window.addEventListener("load", () => setTimeout(paintOnce, 120), { once: true });
+})();
+</script>
+<script id="ac-led-fs-v10-js">
+(() => {
+  function syncFsDown() {
+    const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    document.querySelectorAll(".tree-hero-stage .tree-scene, .ac-hero-dark-box .tree-scene").forEach((sc) => {
+      if (isFs) {
+        sc.style.setProperty("top", "auto", "important");
+        sc.style.setProperty("transform", "translate3d(0, 56px, 0) scale(0.84)", "important");
+        sc.style.setProperty("transform-origin", "center center", "important");
+      } else {
+        sc.style.removeProperty("top");
+        sc.style.removeProperty("transform");
+        sc.style.removeProperty("transform-origin");
+      }
+    });
+  }
+  document.addEventListener("fullscreenchange", () => setTimeout(syncFsDown, 80));
+  document.addEventListener("webkitfullscreenchange", () => setTimeout(syncFsDown, 80));
 })();
 </script>
 </body>
