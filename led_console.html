@@ -765,14 +765,30 @@
     transform-origin: center center !important;
   }
 </style>
-<style id="ac-led-fs-scale-css">
+<style id="ac-led-fs-snow-css">
+  #ac-led-snow-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 4;
+    opacity: 0.72;
+  }
+
+  :fullscreen #ac-led-snow-canvas,
+  :-webkit-full-screen #ac-led-snow-canvas {
+    z-index: 2147483640;
+    opacity: 0.88;
+  }
+
   :fullscreen .tree-hero-stage,
   :fullscreen .ac-hero-dark-box,
   :-webkit-full-screen .tree-hero-stage,
   :-webkit-full-screen .ac-hero-dark-box {
     width: 100vw !important;
     height: 100vh !important;
-    padding: 84px 24px 76px !important;
+    padding: 96px 16px 64px !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -784,9 +800,14 @@
   :-webkit-full-screen .tree-scene,
   :-webkit-full-screen .ac-hero-dark-box .tree-scene {
     position: relative !important;
+    z-index: 10 !important;
     margin: 0 auto !important;
     transform-origin: center center !important;
     will-change: transform;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #ac-led-snow-canvas { display: none !important; }
   }
 </style>
 </head>
@@ -2694,9 +2715,11 @@ const CLEAN_GROUPS={"管理組": ["翁美慧", "林羽婕", "張嘉琳"], "研�
   document.addEventListener("webkitfullscreenchange", () => setTimeout(applyFs, 80));
 })();
 </script>
-<script id="ac-led-fs-scale-js">
+<script id="ac-led-fs-snow-js">
 (() => {
-  const TARGET_RATIO = 0.84;
+  const TARGET_RATIO = 1.02;
+  const MIN_SCALE = 0.88;
+  const MAX_SCALE = 2.15;
 
   function applyFullscreenScale() {
     const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
@@ -2706,43 +2729,114 @@ const CLEAN_GROUPS={"管理組": ["翁美慧", "林羽婕", "張嘉琳"], "研�
       if (!isFs) {
         sc.style.removeProperty("transform");
         sc.style.removeProperty("transform-origin");
+        sc.style.removeProperty("z-index");
         delete sc.dataset.acBaseW;
         delete sc.dataset.acBaseH;
         return;
       }
 
-      // 先清掉既有 transform 量測基準，避免二次縮放疊乘
-      sc.style.setProperty("transform", "translate3d(0, 12px, 0) scale(1)", "important");
+      sc.style.setProperty("transform", "translate3d(0, 14px, 0) scale(1)", "important");
       const rect = sc.getBoundingClientRect();
-      const baseW = Number(sc.dataset.acBaseW) || rect.width || 720;
-      const baseH = Number(sc.dataset.acBaseH) || rect.height || 560;
       if (!sc.dataset.acBaseW && rect.width > 120 && rect.height > 120) {
         sc.dataset.acBaseW = String(rect.width);
         sc.dataset.acBaseH = String(rect.height);
       }
+      const baseW = Number(sc.dataset.acBaseW) || rect.width || 720;
+      const baseH = Number(sc.dataset.acBaseH) || rect.height || 560;
 
-      const availW = Math.max(320, window.innerWidth - 96);
-      const availH = Math.max(320, window.innerHeight - 176);
+      const availW = Math.max(320, window.innerWidth - 56);
+      const availH = Math.max(320, window.innerHeight - 164);
       const fitScale = Math.min(availW / baseW, availH / baseH) * TARGET_RATIO;
-      const clampedScale = Math.max(0.75, Math.min(1.65, fitScale));
-      const offsetY = Math.round(Math.max(12, Math.min(36, window.innerHeight * 0.02)));
+      const clampedScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, fitScale));
+      const offsetY = Math.round(Math.max(16, Math.min(44, window.innerHeight * 0.025)));
 
+      sc.style.setProperty("z-index", "10", "important");
       sc.style.setProperty("transform-origin", "center center", "important");
       sc.style.setProperty("transform", `translate3d(0, ${offsetY}px, 0) scale(${clampedScale.toFixed(3)})`, "important");
     });
   }
 
-  let timer = null;
-  const schedule = () => {
-    clearTimeout(timer);
-    timer = setTimeout(applyFullscreenScale, 90);
+  let scaleTimer = null;
+  const scheduleScale = () => {
+    clearTimeout(scaleTimer);
+    scaleTimer = setTimeout(applyFullscreenScale, 90);
   };
 
-  document.addEventListener("fullscreenchange", schedule);
-  document.addEventListener("webkitfullscreenchange", schedule);
+  document.addEventListener("fullscreenchange", scheduleScale);
+  document.addEventListener("webkitfullscreenchange", scheduleScale);
   window.addEventListener("resize", () => {
-    if (document.fullscreenElement || document.webkitFullscreenElement) schedule();
+    if (document.fullscreenElement || document.webkitFullscreenElement) scheduleScale();
   });
+
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return;
+  }
+
+  const canvas = document.createElement("canvas");
+  canvas.id = "ac-led-snow-canvas";
+  canvas.setAttribute("aria-hidden", "true");
+  document.body.appendChild(canvas);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  let w = 0, h = 0, dpr = 1;
+  let flakes = [];
+
+  function resizeSnow() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = window.innerWidth;
+    h = window.innerHeight;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function initFlakes() {
+    const count = Math.min(140, Math.max(55, Math.round((w * h) / 18000)));
+    flakes = Array.from({ length: count }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      r: 1.1 + Math.random() * 2.8,
+      vy: 0.45 + Math.random() * 1.15,
+      vx: -0.35 + Math.random() * 0.7,
+      phase: Math.random() * Math.PI * 2,
+      alpha: 0.35 + Math.random() * 0.6
+    }));
+  }
+
+  resizeSnow();
+  initFlakes();
+  window.addEventListener("resize", () => {
+    resizeSnow();
+    initFlakes();
+  });
+
+  let last = performance.now();
+  function tick(now) {
+    const dt = Math.min(32, now - last) / 16.67;
+    last = now;
+
+    ctx.clearRect(0, 0, w, h);
+    for (const f of flakes) {
+      f.phase += 0.018 * dt;
+      f.x += (f.vx + Math.sin(f.phase) * 0.35) * dt;
+      f.y += f.vy * dt;
+
+      if (f.y > h + 8) {
+        f.y = -8;
+        f.x = Math.random() * w;
+      }
+      if (f.x > w + 8) f.x = -8;
+      if (f.x < -8) f.x = w + 8;
+
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(245, 249, 255, ${f.alpha.toFixed(2)})`;
+      ctx.fill();
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
 })();
 </script>
 </body>
