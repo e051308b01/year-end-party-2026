@@ -1106,6 +1106,45 @@
     margin-top: clamp(24px, 4.5vh, 64px) !important;
   }
 </style>
+<style id="ac-led-dark-flat-v8-css">
+  :root, html, body, #app, #root, main, section, header, footer,
+  .app-wrap, .main-wrap, .container, .page-wrap, .content-wrap,
+  .topbar, .led-topbar, .console-header, .nav-bar {
+    background: #070d1a !important;
+    background-color: #070d1a !important;
+    color: #f3f6fc !important;
+  }
+
+  .tree-hero-stage,
+  .ac-hero-dark-box {
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  :fullscreen, :-webkit-full-screen {
+    background: #070d1a !important;
+  }
+
+  :fullscreen .tree-hero-stage,
+  :fullscreen .ac-hero-dark-box,
+  :-webkit-full-screen .tree-hero-stage,
+  :-webkit-full-screen .ac-hero-dark-box {
+    width: 100vw !important;
+    height: 100vh !important;
+    padding: 96px 24px 48px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: radial-gradient(ellipse at 50% 54%, #152b52 0%, #070d1a 75%) !important;
+  }
+
+  :fullscreen .tree-scene,
+  :-webkit-full-screen .tree-scene {
+    margin-top: 32px !important;
+  }
+</style>
 </head>
 <body>
 
@@ -5971,6 +6010,38 @@ function runComputerDraw() {
   document.addEventListener("fullscreenchange", schedule);
   document.addEventListener("webkitfullscreenchange", schedule);
   window.addEventListener("resize", schedule);
+})();
+</script>
+<script id="ac-led-dark-flat-v8-js">
+(() => {
+  const DARK = "#070d1a";
+  function paintDark() {
+    document.documentElement.style.setProperty("background", DARK, "important");
+    document.body.style.setProperty("background", DARK, "important");
+    document.querySelectorAll("header, nav, main, section, footer, .card, .panel, .wrap").forEach((el) => {
+      const bg = getComputedStyle(el).backgroundColor;
+      if (bg && (bg.includes("255, 255, 255") || bg.includes("250, 248") || bg.includes("247, 245") || bg.includes("244, 241"))) {
+        el.style.setProperty("background", DARK, "important");
+      }
+    });
+  }
+  function syncFsCenter() {
+    const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    document.querySelectorAll(".tree-hero-stage .tree-scene, .ac-hero-dark-box .tree-scene").forEach((sc) => {
+      if (isFs) {
+        sc.style.setProperty("transform", "translateY(36px) scale(0.90)", "important");
+        sc.style.setProperty("transform-origin", "center center", "important");
+      } else {
+        sc.style.removeProperty("transform");
+        sc.style.removeProperty("transform-origin");
+      }
+    });
+  }
+  const run = () => { paintDark(); syncFsCenter(); };
+  run();
+  window.addEventListener("load", () => setTimeout(run, 150), { once: true });
+  document.addEventListener("fullscreenchange", () => setTimeout(syncFsCenter, 80));
+  document.addEventListener("webkitfullscreenchange", () => setTimeout(syncFsCenter, 80));
 })();
 </script>
 </body>
