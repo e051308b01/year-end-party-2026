@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>115年歲末感恩派對｜遊戲獎 35 份抽獎</title>
+  <style>
+    :root {
+      --bg-deep: #070d1a;
+      --bg-radial: radial-gradient(ellipse at 50% 24%, #152b52 0%, #091224 62%, #050913 100%);
+      --panel: rgba(15, 26, 48, 0.82);
+      --border: rgba(255, 255, 255, 0.12);
+      --gold: #f5c25b;
+      --gold-soft: rgba(245, 194, 91, 0.22);
+      --text: #f3f6fc;
+      --muted: #9fb0cc;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100dvh;
+      background: var(--bg-deep);
+      background-image: var(--bg-radial);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: clamp(12px, 2.4vw, 24px);
+      display: grid;
+      gap: 16px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px;
+      border-radius: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+    }
+
+    .title {
+      font-size: clamp(16px, 2.2vw, 20px);
+      font-weight: 800;
+      color: var(--gold);
+      letter-spacing: 0.04em;
+    }
+
+    .nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .nav a {
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border);
+    }
+
+    .nav a:hover {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+    }
+
+    .stage {
+      background: var(--panel);
+      border: 1px solid rgba(245, 194, 91, 0.25);
+      border-radius: 20px;
+      padding: clamp(20px, 4vw, 40px) clamp(16px, 3vw, 28px);
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      display: grid;
+      gap: 18px;
+      justify-items: center;
+    }
+
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .badge {
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+    }
+
+    .badge strong { color: var(--gold); font-size: 16px; }
+
+    .draw-box {
+      width: min(100%, 720px);
+      min-height: clamp(140px, 24vh, 220px);
+      border-radius: 18px;
+      background: radial-gradient(circle at 50% 45%, #1d355e 0%, #0b162b 85%);
+      border: 1px solid rgba(245, 194, 91, 0.35);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 20px;
+    }
+
+    .draw-number {
+      font-size: clamp(38px, 8vw, 74px);
+      font-weight: 900;
+      color: var(--gold);
+      letter-spacing: 0.04em;
+      text-shadow: 0 0 24px rgba(245, 194, 91, 0.5);
+    }
+
+    .draw-chip {
+      padding: 10px 18px;
+      border-radius: 14px;
+      background: rgba(245, 194, 91, 0.16);
+      border: 1px solid rgba(245, 194, 91, 0.55);
+      font-size: clamp(18px, 3vw, 26px);
+      font-weight: 800;
+      color: #fff8e6;
+      animation: pop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes pop {
+      from { transform: scale(0.75); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 700;
+      padding: 12px 20px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+    }
+
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn.primary {
+      background: var(--gold);
+      color: #1a1406;
+      border-color: transparent;
+      min-width: 140px;
+    }
+
+    .btn.danger {
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .panel h2 {
+      font-size: 16px;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .grid-prizes {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 10px;
+    }
+
+    .prize-cell {
+      padding: 10px 8px;
+      border-radius: 10px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .prize-cell.drawn {
+      background: rgba(245, 194, 91, 0.16);
+      border-color: rgba(245, 194, 91, 0.5);
+      color: var(--gold);
+    }
+
+    .history-list {
+      max-height: 240px;
+      overflow-y: auto;
+      display: grid;
+      gap: 6px;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .muted { color: var(--muted); font-size: 13px; }
+
+    @media (max-width: 640px) {
+      .controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+      .controls .primary { grid-column: 1 / -1; }
+      .btn { width: 100%; padding: 12px 10px; font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="title">✦ 115年歲末感恩派對｜遊戲獎 35 份抽獎</div>
+      <nav class="nav">
+        <a href="./index.html">分頁中心</a>
+        <a href="./led_console.html">LED 控制台</a>
+        <a href="./lottery_wheel.html">抽獎轉盤</a>
+        <a href="./christmas_tree.html">聖誕樹</a>
+      </nav>
+    </header>
+
+    <main class="stage">
+      <div class="stats">
+        <div class="badge">總獎數 <strong id="totalCount">35</strong> 份</div>
+        <div class="badge">已抽出 <strong id="drawnCount">0</strong> 份</div>
+        <div class="badge">剩餘 <strong id="leftCount">35</strong> 份</div>
+      </div>
+
+      <div class="draw-box" id="drawBox">
+        <div class="draw-number" id="drawDisplay">準備開抽</div>
+      </div>
+
+      <div class="controls">
+        <button type="button" class="btn primary" id="drawOneBtn">抽 1 份</button>
+        <button type="button" class="btn" id="drawFiveBtn">連抽 5 份</button>
+        <button type="button" class="btn" id="drawAllBtn">全部抽完</button>
+        <button type="button" class="btn" id="exportBtn">匯出 CSV</button>
+        <button type="button" class="btn danger" id="resetBtn">重置紀錄</button>
+      </div>
+    </main>
+
+    <section class="panel">
+      <h2>
+        <span>35 份獎項狀態總覽</span>
+        <span class="muted">點擊下方按鈕抽獎，進度會自動暫存在此瀏覽器</span>
+      </h2>
+      <div class="grid-prizes" id="prizeGrid"></div>
+    </section>
+
+    <section class="panel">
+      <h2>抽出順序紀錄</h2>
+      <div class="history-list" id="historyList">
+        <div class="muted">尚未抽出任何獎項</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const TOTAL_PRIZES = 35;
+    const STORAGE_KEY = "year_end_party_2026_game_prize_35_v1";
+
+    const state = loadState();
+    const drawBox = document.getElementById("drawBox");
+    const totalCountEl = document.getElementById("totalCount");
+    const drawnCountEl = document.getElementById("drawnCount");
+    const leftCountEl = document.getElementById("leftCount");
+    const prizeGridEl = document.getElementById("prizeGrid");
+    const historyListEl = document.getElementById("historyList");
+    const drawOneBtn = document.getElementById("drawOneBtn");
+    const drawFiveBtn = document.getElementById("drawFiveBtn");
+    const drawAllBtn = document.getElementById("drawAllBtn");
+    let isDrawing = false;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.drawn)) return parsed;
+        }
+      } catch (_) {}
+      return { drawn: [] }; // [{ no: 1..35, time: "HH:MM:SS" }]
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+    }
+
+    function remainingNumbers() {
+      const used = new Set(state.drawn.map(item => item.no));
+      const pool = [];
+      for (let i = 1; i <= TOTAL_PRIZES; i++) {
+        if (!used.has(i)) pool.push(i);
+      }
+      return pool;
+    }
+
+    function pad2(n) { return String(n).padStart(2, "0"); }
+
+    function nowTime() {
+      const d = new Date();
+      return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+    }
+
+    function renderAll() {
+      const drawnSet = new Set(state.drawn.map(item => item.no));
+      const drawnLen = state.drawn.length;
+      const leftLen = TOTAL_PRIZES - drawnLen;
+
+      totalCountEl.textContent = String(TOTAL_PRIZES);
+      drawnCountEl.textContent = String(drawnLen);
+      leftCountEl.textContent = String(leftLen);
+
+      drawOneBtn.disabled = leftLen === 0 || isDrawing;
+      drawFiveBtn.disabled = leftLen === 0 || isDrawing;
+      drawAllBtn.disabled = leftLen === 0 || isDrawing;
+
+      prizeGridEl.innerHTML = "";
+      for (let i = 1; i <= TOTAL_PRIZES; i++) {
+        const cell = document.createElement("div");
+        cell.className = "prize-cell" + (drawnSet.has(i) ? " drawn" : "");
+        cell.textContent = `遊戲獎 #${pad2(i)}`;
+        prizeGridEl.appendChild(cell);
+      }
+
+      if (drawnLen === 0) {
+        historyListEl.innerHTML = '<div class="muted">尚未抽出任何獎項</div>';
+      } else {
+        historyListEl.innerHTML = "";
+        [...state.drawn].reverse().forEach((item, idx) => {
+          const order = drawnLen - idx;
+          const row = document.createElement("div");
+          row.className = "history-item";
+          row.innerHTML = `<span>第 ${pad2(order)} 抽：<strong>遊戲獎 #${pad2(item.no)}</strong></span><span class="muted">${item.time}</span>`;
+          historyListEl.appendChild(row);
+        });
+      }
+    }
+
+    function pickBatch(count) {
+      const pool = remainingNumbers();
+      if (!pool.length || isDrawing) return;
+
+      const qty = Math.min(count, pool.length);
+      isDrawing = true;
+      renderAll();
+
+      let ticks = 0;
+      const maxTicks = qty === 1 ? 14 : 10;
+      const timer = setInterval(() => {
+        ticks++;
+        if (ticks < maxTicks) {
+          const fake = pool[Math.floor(Math.random() * pool.length)];
+          drawBox.innerHTML = `<div class="draw-number">遊戲獎 #${pad2(fake)}</div>`;
+          return;
+        }
+        clearInterval(timer);
+
+        const picked = [];
+        const t = nowTime();
+        for (let k = 0; k < qty; k++) {
+          const idx = Math.floor(Math.random() * pool.length);
+          const no = pool.splice(idx, 1)[0];
+          state.drawn.push({ no, time: t });
+          picked.push(no);
+        }
+        saveState();
+
+        if (picked.length === 1) {
+          drawBox.innerHTML = `<div class="draw-number">遊戲獎 #${pad2(picked[0])}</div>`;
+        } else {
+          drawBox.innerHTML = picked.map(n => `<div class="draw-chip">遊戲獎 #${pad2(n)}</div>`).join("");
+        }
+
+        isDrawing = false;
+        renderAll();
+      }, 65);
+    }
+
+    drawOneBtn.addEventListener("click", () => pickBatch(1));
+    drawFiveBtn.addEventListener("click", () => pickBatch(5));
+    drawAllBtn.addEventListener("click", () => pickBatch(remainingNumbers().length));
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      if (!state.drawn.length) return alert("目前還沒有抽出任何獎項");
+      const lines = ["抽出順序,獎項編號,時間"];
+      state.drawn.forEach((item, i) => {
+        lines.push(`${i + 1},遊戲獎 #${pad2(item.no)},${item.time}`);
+      });
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "遊戲獎35份抽獎紀錄.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (!confirm("確定要清空所有已抽出紀錄，重新開始 35 份抽獎嗎？")) return;
+      state.drawn = [];
+      saveState();
+      drawBox.innerHTML = '<div class="draw-number">準備開抽</div>';
+      renderAll();
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
