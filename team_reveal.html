@@ -205,31 +205,47 @@
     border-color: #b45309;
     color: #fff;
   }
-  body.ac-manual-move-on [data-ac-team-card="1"] {
-    outline: 2px dashed rgba(180, 83, 9, 0.45) !important;
+  body.ac-manual-move-on [data-ac-team="1"] {
+    outline: 2px dashed rgba(180, 83, 9, 0.55) !important;
     outline-offset: 2px;
   }
-  body.ac-manual-move-on .ac-drag-over {
+  body.ac-manual-move-on .ac-drop-target {
     outline: 3px solid #b45309 !important;
-    background: rgba(245, 194, 91, 0.14) !important;
+    background: rgba(245, 194, 91, 0.16) !important;
   }
   body.ac-manual-move-on [data-ac-member="1"] {
     cursor: grab !important;
-    position: relative;
+    touch-action: none;
+    user-select: none;
+    box-shadow: 0 0 0 1px rgba(180, 83, 9, 0.45) inset;
   }
-  .ac-move-select {
+  .ac-member-select {
+    margin-left: 6px;
     font-size: 11px;
-    padding: 1px 4px;
+    padding: 2px 4px;
     border-radius: 5px;
-    border: 1px solid rgba(29, 41, 57, 0.28);
+    border: 1px solid rgba(29, 41, 57, 0.35);
     background: #fff;
     color: #1d2939;
-    margin-left: 6px;
     display: none;
     cursor: pointer;
   }
-  body.ac-manual-move-on .ac-move-select {
+  body.ac-manual-move-on .ac-member-select {
     display: inline-block;
+  }
+  .ac-drag-ghost {
+    position: fixed;
+    z-index: 99999;
+    pointer-events: none;
+    opacity: 0.92;
+    transform: translate(-50%, -50%) scale(1.04);
+    background: #fff;
+    border: 2px solid #b45309;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-weight: 700;
+    color: #1d2939;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
   }
 </style>
 </head>
@@ -612,9 +628,11 @@
   </script>
 <script id="ac-manual-move-js">
 (() => {
-  const STORAGE_KEY = "ac_team_reveal_manual_moves_v2";
+  const STORAGE_KEY = "ac_team_reveal_manual_moves_v3";
   let moveMode = false;
-  let draggedEl = null;
+  let draggingCard = null;
+  let ghostEl = null;
+  let activeDropTeam = null;
 
   function loadMoves() {
     try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); }
@@ -625,46 +643,68 @@
     catch {}
   }
 
-  function findTeamCards() {
-    const all = [...document.querySelectorAll("section, article, div")].filter((el) => {
+  function getTeamCards() {
+    const nodes = [...document.querySelectorAll("section, article, div")].filter((el) => {
       if (el.closest(".ac-move-toolbar")) return false;
       const t = el.textContent || "";
-      const hasTeamTitle = /TEAM\s*0?[1-6]\s*[•·]/i.test(t);
-      const hasBadge = /\b\d+\s*人\b/.test(t);
-      return hasTeamTitle && hasBadge && el.children.length >= 2;
+      if (!/TEAM\s*0?[1-6]/i.test(t)) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 220 && r.height > 150 && r.height < 900;
     });
-    return all.filter((el) => !all.some((other) => other !== el && el.contains(other)));
+    return nodes.filter((el) => !nodes.some((o) => o !== el && el.contains(o)));
   }
 
-  function getTeamKey(team, idx) {
+  function teamKeyOf(team, idx) {
     const m = (team.textContent || "").match(/TEAM\s*0?[1-6]/i);
     return m ? m[0].toUpperCase().replace(/\s+/, " ") : `TEAM 0${idx + 1}`;
   }
 
-  function findMembersInTeam(team) {
-    // 僅抓取組卡內部的人名小卡，排除按鈕/標題/提示列
-    const items = [...team.querySelectorAll("div, li, span")].filter((el) => {
-      if (el === team || el.tagName === "SELECT" || el.tagName === "OPTION") return false;
-      if (el.closest(".ac-move-toolbar")) return false;
-      const txt = (el.textContent || "").replace(/\s+/g, " ").trim();
-      if (!txt || txt.length > 24) return false;
-      if (/TEAM\s*0?[1-6]|已揭曉|點擊|人$|^\?+$/.test(txt)) return false;
+  function memberHostOf(team) {
+    const grids = [...team.querySelectorAll("div, ul")].filter((el) => {
+      const st = getComputedStyle(el);
+      const isLayout = st.display.includes("grid") || st.display.includes("flex");
       const r = el.getBoundingClientRect();
-      return r.width >= 85 && r.height >= 26 && r.height <= 64;
+      return isLayout && r.width > 180 && r.height > 80 && el.children.length >= 2;
     });
-    return items.filter((el) => !items.some((other) => other !== el && el.contains(other)));
+    return grids.sort((a, b) => b.children.length - a.children.length)[0] || team;
   }
 
-  function refreshCounts() {
-    const teams = findTeamCards();
+  function memberCardsOf(team) {
+    const host = memberHostOf(team);
+    const items = [...host.children].filter((el) => {
+      if (el.tagName === "SELECT" || el.classList.contains("ac-move-toolbar")) return false;
+      const txt = (el.textContent || "").replace(/\s+/g, " ").trim();
+      if (!txt || /已揭曉|點擊|TEAM\s*0?[1-6]/i.test(txt)) return false;
+      const r = el.getBoundingClientRect();
+      return r.width >= 60 && r.height >= 24 && r.height <= 120;
+    });
+    return items;
+  }
+
+  function memberNameOf(card) {
+    if (card.dataset.acName) return card.dataset.acName;
+    const first = [...card.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+    const raw = (first ? first.textContent : card.textContent || "").trim().split(/\s+/)[0];
+    card.dataset.acName = raw;
+    return raw;
+  }
+
+  function recalcCounts() {
+    const teams = getTeamCards();
     let total = 0;
     teams.forEach((team, idx) => {
-      const count = findMembersInTeam(team).length;
-      total += count;
+      const key = teamKeyOf(team, idx);
+      team.dataset.acTeam = "1";
+      team.dataset.acTeamKey = key;
+      const cards = memberCardsOf(team);
+      total += cards.length;
       const badge = [...team.querySelectorAll("span, div, small")].find((el) => /^\s*\d+\s*人\s*$/.test(el.textContent || ""));
-      if (badge) badge.textContent = `${count} 人`;
-      team.dataset.acTeamKey = getTeamKey(team, idx);
-      team.dataset.acTeamCard = "1";
+      if (badge) badge.textContent = `${cards.length} 人`;
+      cards.forEach((c) => {
+        c.dataset.acMember = "1";
+        const sel = c.querySelector(".ac-member-select");
+        if (sel) sel.value = key;
+      });
     });
     const h1 = document.querySelector("h1");
     if (h1 && /\(\s*\d+\s*人\s*\)/.test(h1.textContent || "")) {
@@ -672,66 +712,34 @@
     }
   }
 
-  function moveMember(card, destTeam, persist = true) {
+  function moveCard(card, destTeam, persist = true) {
     if (!card || !destTeam) return;
-    const host = destTeam.querySelector(".members, .grid, .cards, ul") ||
-                 [...destTeam.querySelectorAll("div")].find((d) => getComputedStyle(d).display.includes("grid")) ||
-                 destTeam;
+    const host = memberHostOf(destTeam);
     host.appendChild(card);
-    const key = (card.dataset.acMemberName || "").trim();
-    if (persist && key) {
+    const name = memberNameOf(card);
+    if (persist && name) {
       const map = loadMoves();
-      map[key] = destTeam.dataset.acTeamKey || "";
+      map[name] = destTeam.dataset.acTeamKey || "";
       saveMoves(map);
     }
-    const sel = card.querySelector(".ac-move-select");
-    if (sel && destTeam.dataset.acTeamKey) sel.value = destTeam.dataset.acTeamKey;
-    refreshCounts();
+    recalcCounts();
   }
 
-  function setupMembers() {
-    const teams = findTeamCards();
-    const keys = teams.map((t, i) => getTeamKey(t, i));
+  function decorateUI() {
+    const teams = getTeamCards();
+    const keys = teams.map((t, i) => teamKeyOf(t, i));
 
     teams.forEach((team, i) => {
+      team.dataset.acTeam = "1";
       team.dataset.acTeamKey = keys[i];
-      team.dataset.acTeamCard = "1";
-      if (!team.dataset.acDropBound) {
-        team.dataset.acDropBound = "1";
-        team.addEventListener("dragover", (e) => {
-          if (!moveMode) return;
-          e.preventDefault();
-          team.classList.add("ac-drag-over");
-        });
-        team.addEventListener("dragleave", () => team.classList.remove("ac-drag-over"));
-        team.addEventListener("drop", (e) => {
-          if (!moveMode) return;
-          e.preventDefault();
-          e.stopPropagation();
-          team.classList.remove("ac-drag-over");
-          if (draggedEl) moveMember(draggedEl, team, true);
-        });
-      }
 
-      findMembersInTeam(team).forEach((card) => {
-        if (!card.dataset.acMemberName) {
-          const cleanName = (card.childNodes[0]?.textContent || card.textContent || "").trim().split(/\s+/)[0];
-          card.dataset.acMemberName = cleanName;
-        }
+      memberCardsOf(team).forEach((card) => {
         card.dataset.acMember = "1";
-        card.setAttribute("draggable", "true");
-
-        if (!card.dataset.acDragBound) {
-          card.dataset.acDragBound = "1";
-          card.addEventListener("dragstart", (e) => {
-            if (!moveMode) { e.preventDefault(); return; }
-            draggedEl = card;
-          });
-          card.addEventListener("dragend", () => { draggedEl = null; });
-
+        memberNameOf(card);
+        if (!card.querySelector(".ac-member-select")) {
           const sel = document.createElement("select");
-          sel.className = "ac-move-select";
-          sel.title = "切換組別";
+          sel.className = "ac-member-select";
+          sel.title = "手動改組";
           keys.forEach((k) => {
             const opt = document.createElement("option");
             opt.value = k;
@@ -739,35 +747,77 @@
             if (k === keys[i]) opt.selected = true;
             sel.appendChild(opt);
           });
+          sel.addEventListener("pointerdown", (e) => e.stopPropagation());
+          sel.addEventListener("click", (e) => e.stopPropagation());
           sel.addEventListener("change", (e) => {
             e.stopPropagation();
             const dest = teams.find((t) => t.dataset.acTeamKey === sel.value);
-            if (dest) moveMember(card, dest, true);
+            if (dest) moveCard(card, dest, true);
           });
           card.appendChild(sel);
         }
       });
     });
 
-    // 套用儲存過的調組
     const saved = loadMoves();
     if (Object.keys(saved).length) {
-      const allCards = teams.flatMap((t) => findMembersInTeam(t));
+      const allCards = teams.flatMap((t) => memberCardsOf(t));
       allCards.forEach((card) => {
-        const destKey = saved[card.dataset.acMemberName];
+        const destKey = saved[memberNameOf(card)];
         if (!destKey) return;
         const dest = teams.find((t) => t.dataset.acTeamKey === destKey);
-        if (dest && !dest.contains(card)) moveMember(card, dest, false);
+        if (dest && !dest.contains(card)) moveCard(card, dest, false);
       });
     }
-    refreshCounts();
+    recalcCounts();
   }
 
-  // 開啟「手動調組」時，在 capture 階段攔截卡片區的 click，避免誤觸翻牌或重新分組
+  // Pointer 拖曳（比原生 HTML5 drag 更穩，且能直接攔截點擊翻牌）
+  document.addEventListener("pointerdown", (e) => {
+    if (!moveMode) return;
+    if (e.target.closest(".ac-move-toolbar") || e.target.closest(".ac-member-select")) return;
+    const card = e.target.closest('[data-ac-member="1"]');
+    if (!card) return;
+    e.preventDefault();
+    e.stopPropagation();
+    draggingCard = card;
+    ghostEl = document.createElement("div");
+    ghostEl.className = "ac-drag-ghost";
+    ghostEl.textContent = memberNameOf(card);
+    ghostEl.style.left = `${e.clientX}px`;
+    ghostEl.style.top = `${e.clientY}px`;
+    document.body.appendChild(ghostEl);
+  }, true);
+
+  document.addEventListener("pointermove", (e) => {
+    if (!moveMode || !draggingCard || !ghostEl) return;
+    ghostEl.style.left = `${e.clientX}px`;
+    ghostEl.style.top = `${e.clientY}px`;
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    const team = under ? under.closest('[data-ac-team="1"]') : null;
+    if (activeDropTeam && activeDropTeam !== team) activeDropTeam.classList.remove("ac-drop-target");
+    activeDropTeam = team;
+    if (activeDropTeam) activeDropTeam.classList.add("ac-drop-target");
+  }, true);
+
+  document.addEventListener("pointerup", (e) => {
+    if (!moveMode || !draggingCard) return;
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    const team = under ? under.closest('[data-ac-team="1"]') : null;
+    if (team && !team.contains(draggingCard)) {
+      moveCard(draggingCard, team, true);
+    }
+    if (activeDropTeam) activeDropTeam.classList.remove("ac-drop-target");
+    activeDropTeam = null;
+    draggingCard = null;
+    if (ghostEl) { ghostEl.remove(); ghostEl = null; }
+  }, true);
+
+  // 開啟手動調組時阻斷組內卡片點擊翻牌／重分組
   document.addEventListener("click", (e) => {
     if (!moveMode) return;
-    if (e.target.closest(".ac-move-toolbar") || e.target.closest(".ac-move-select")) return;
-    if (e.target.closest('[data-ac-team-card="1"]')) {
+    if (e.target.closest(".ac-move-toolbar") || e.target.closest(".ac-member-select")) return;
+    if (e.target.closest('[data-ac-team="1"]')) {
       e.preventDefault();
       e.stopPropagation();
       e.stopImmediatePropagation();
@@ -776,7 +826,7 @@
 
   function injectToolbar() {
     if (document.getElementById("acManualMoveBtn")) return;
-    const headerBar = document.querySelector("header .actions, header, .toolbar, .top-actions") || document.body;
+    const bar = document.querySelector("header .actions, header, .toolbar, .top-actions") || document.body;
     const wrap = document.createElement("span");
     wrap.className = "ac-move-toolbar";
 
@@ -791,7 +841,7 @@
       document.body.classList.toggle("ac-manual-move-on", moveMode);
       btn.classList.toggle("is-active", moveMode);
       btn.textContent = moveMode ? "手動調組：開" : "手動調組：關";
-      setupMembers();
+      decorateUI();
     });
 
     const resetBtn = document.createElement("button");
@@ -805,12 +855,21 @@
     });
 
     wrap.append(btn, resetBtn);
-    headerBar.appendChild(wrap);
+    bar.appendChild(wrap);
+  }
+
+  function startObserver() {
+    const mo = new MutationObserver(() => {
+      clearTimeout(startObserver._t);
+      startObserver._t = setTimeout(decorateUI, 120);
+    });
+    mo.observe(document.body, { childList: true, subtree: true });
   }
 
   const boot = () => {
     injectToolbar();
-    setTimeout(setupMembers, 350);
+    decorateUI();
+    startObserver();
   };
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", boot, { once: true });
