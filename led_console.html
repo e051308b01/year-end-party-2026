@@ -810,6 +810,56 @@
     #ac-led-snow-canvas { display: none !important; }
   }
 </style>
+<style id="ac-led-snow-css">
+  #ac-led-snow-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 2147483640;
+    opacity: 0.78;
+  }
+
+  :fullscreen #ac-led-snow-canvas,
+  :-webkit-full-screen #ac-led-snow-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2147483640;
+    opacity: 0.92;
+  }
+
+  :fullscreen .tree-hero-stage,
+  :fullscreen .ac-hero-dark-box,
+  :-webkit-full-screen .tree-hero-stage,
+  :-webkit-full-screen .ac-hero-dark-box {
+    position: relative !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    padding: 96px 16px 64px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+  }
+
+  :fullscreen .tree-scene,
+  :fullscreen .ac-hero-dark-box .tree-scene,
+  :-webkit-full-screen .tree-scene,
+  :-webkit-full-screen .ac-hero-dark-box .tree-scene {
+    position: relative !important;
+    z-index: 10 !important;
+    margin: 0 auto !important;
+    transform-origin: center center !important;
+    will-change: transform;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #ac-led-snow-canvas { display: none !important; }
+  }
+</style>
 </head>
 <body>
 
@@ -2809,6 +2859,142 @@ const CLEAN_GROUPS={"管理組": ["翁美慧", "林羽婕", "張嘉琳"], "研�
   window.addEventListener("resize", () => {
     resizeSnow();
     initFlakes();
+  });
+
+  let last = performance.now();
+  function tick(now) {
+    const dt = Math.min(32, now - last) / 16.67;
+    last = now;
+
+    ctx.clearRect(0, 0, w, h);
+    for (const f of flakes) {
+      f.phase += 0.018 * dt;
+      f.x += (f.vx + Math.sin(f.phase) * 0.35) * dt;
+      f.y += f.vy * dt;
+
+      if (f.y > h + 8) {
+        f.y = -8;
+        f.x = Math.random() * w;
+      }
+      if (f.x > w + 8) f.x = -8;
+      if (f.x < -8) f.x = w + 8;
+
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(245, 249, 255, ${f.alpha.toFixed(2)})`;
+      ctx.fill();
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+<script id="ac-led-snow-js">
+(() => {
+  const TARGET_RATIO = 1.02;
+  const MIN_SCALE = 0.88;
+  const MAX_SCALE = 2.15;
+
+  const canvas = document.createElement("canvas");
+  canvas.id = "ac-led-snow-canvas";
+  canvas.setAttribute("aria-hidden", "true");
+  document.body.appendChild(canvas);
+  const ctx = canvas.getContext("2d");
+
+  let w = 0, h = 0, dpr = 1;
+  let flakes = [];
+
+  function mountSnowToFullscreen() {
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    const target = fsEl || document.body;
+    if (canvas.parentElement !== target) {
+      target.appendChild(canvas);
+    }
+    resizeSnow();
+  }
+
+  function applyFullscreenScale() {
+    const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    const scenes = document.querySelectorAll(".tree-hero-stage .tree-scene, .ac-hero-dark-box .tree-scene");
+
+    scenes.forEach((sc) => {
+      if (!isFs) {
+        sc.style.removeProperty("transform");
+        sc.style.removeProperty("transform-origin");
+        sc.style.removeProperty("z-index");
+        delete sc.dataset.acBaseW;
+        delete sc.dataset.acBaseH;
+        return;
+      }
+
+      sc.style.setProperty("transform", "translate3d(0, 14px, 0) scale(1)", "important");
+      const rect = sc.getBoundingClientRect();
+      if (!sc.dataset.acBaseW && rect.width > 120 && rect.height > 120) {
+        sc.dataset.acBaseW = String(rect.width);
+        sc.dataset.acBaseH = String(rect.height);
+      }
+      const baseW = Number(sc.dataset.acBaseW) || rect.width || 720;
+      const baseH = Number(sc.dataset.acBaseH) || rect.height || 560;
+
+      const availW = Math.max(320, window.innerWidth - 56);
+      const availH = Math.max(320, window.innerHeight - 164);
+      const fitScale = Math.min(availW / baseW, availH / baseH) * TARGET_RATIO;
+      const clampedScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, fitScale));
+      const offsetY = Math.round(Math.max(16, Math.min(44, window.innerHeight * 0.025)));
+
+      sc.style.setProperty("z-index", "10", "important");
+      sc.style.setProperty("transform-origin", "center center", "important");
+      sc.style.setProperty("transform", `translate3d(0, ${offsetY}px, 0) scale(${clampedScale.toFixed(3)})`, "important");
+    });
+  }
+
+  let syncTimer = null;
+  const onFsChange = () => {
+    mountSnowToFullscreen();
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => {
+      mountSnowToFullscreen();
+      applyFullscreenScale();
+    }, 90);
+  };
+
+  document.addEventListener("fullscreenchange", onFsChange);
+  document.addEventListener("webkitfullscreenchange", onFsChange);
+
+  if (!ctx || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+    return;
+  }
+
+  function resizeSnow() {
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    const rect = fsEl ? fsEl.getBoundingClientRect() : { width: window.innerWidth, height: window.innerHeight };
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = Math.max(1, Math.round(rect.width || window.innerWidth));
+    h = Math.max(1, Math.round(rect.height || window.innerHeight));
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function initFlakes() {
+    const count = Math.min(140, Math.max(60, Math.round((w * h) / 17000)));
+    flakes = Array.from({ length: count }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      r: 1.1 + Math.random() * 2.8,
+      vy: 0.45 + Math.random() * 1.15,
+      vx: -0.35 + Math.random() * 0.7,
+      phase: Math.random() * Math.PI * 2,
+      alpha: 0.38 + Math.random() * 0.58
+    }));
+  }
+
+  resizeSnow();
+  initFlakes();
+  window.addEventListener("resize", () => {
+    resizeSnow();
+    initFlakes();
+    if (document.fullscreenElement || document.webkitFullscreenElement) applyFullscreenScale();
   });
 
   let last = performance.now();
