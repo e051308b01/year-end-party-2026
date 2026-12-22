@@ -1145,6 +1145,47 @@
     margin-top: 32px !important;
   }
 </style>
+<style id="ac-led-fs-v9-css">
+  html, body, #app, #root, main, section, header, footer, nav,
+  .topbar, .led-topbar, .console-header, .page-wrap, .app-wrap, .container {
+    background-color: #070d1a !important;
+    background-image: none !important;
+    color: #f3f6fc !important;
+  }
+
+  .tree-hero-stage,
+  .ac-hero-dark-box {
+    background: #070d1a !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  :fullscreen, :-webkit-full-screen {
+    background: #070d1a !important;
+  }
+
+  :fullscreen .tree-hero-stage,
+  :fullscreen .ac-hero-dark-box,
+  :-webkit-full-screen .tree-hero-stage,
+  :-webkit-full-screen .ac-hero-dark-box {
+    width: 100vw !important;
+    height: 100vh !important;
+    padding: 104px 24px 56px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: radial-gradient(ellipse at 50% 56%, #152b52 0%, #070d1a 76%) !important;
+  }
+
+  :fullscreen .tree-scene,
+  :fullscreen .ac-hero-dark-box .tree-scene,
+  :-webkit-full-screen .tree-scene,
+  :-webkit-full-screen .ac-hero-dark-box .tree-scene {
+    margin-top: 40px !important;
+    transform: scale(0.88) !important;
+    transform-origin: center center !important;
+  }
+</style>
 </head>
 <body>
 
@@ -6042,6 +6083,20 @@ function runComputerDraw() {
   window.addEventListener("load", () => setTimeout(run, 150), { once: true });
   document.addEventListener("fullscreenchange", () => setTimeout(syncFsCenter, 80));
   document.addEventListener("webkitfullscreenchange", () => setTimeout(syncFsCenter, 80));
+})();
+</script>
+<script id="ac-led-fs-v9-js">
+(() => {
+  const DARK = "#070d1a";
+  function paintOnce() {
+    document.documentElement.style.setProperty("background", DARK, "important");
+    document.body.style.setProperty("background", DARK, "important");
+    document.querySelectorAll("header, nav, main, section, footer").forEach((el) => {
+      el.style.setProperty("background-color", DARK, "important");
+    });
+  }
+  paintOnce();
+  window.addEventListener("load", () => setTimeout(paintOnce, 120), { once: true });
 })();
 </script>
 </body>
