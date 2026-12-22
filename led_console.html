@@ -765,6 +765,30 @@
     transform-origin: center center !important;
   }
 </style>
+<style id="ac-led-fs-scale-css">
+  :fullscreen .tree-hero-stage,
+  :fullscreen .ac-hero-dark-box,
+  :-webkit-full-screen .tree-hero-stage,
+  :-webkit-full-screen .ac-hero-dark-box {
+    width: 100vw !important;
+    height: 100vh !important;
+    padding: 84px 24px 76px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+  }
+
+  :fullscreen .tree-scene,
+  :fullscreen .ac-hero-dark-box .tree-scene,
+  :-webkit-full-screen .tree-scene,
+  :-webkit-full-screen .ac-hero-dark-box .tree-scene {
+    position: relative !important;
+    margin: 0 auto !important;
+    transform-origin: center center !important;
+    will-change: transform;
+  }
+</style>
 </head>
 <body>
 
@@ -2668,6 +2692,57 @@ const CLEAN_GROUPS={"管理組": ["翁美慧", "林羽婕", "張嘉琳"], "研�
   };
   document.addEventListener("fullscreenchange", () => setTimeout(applyFs, 80));
   document.addEventListener("webkitfullscreenchange", () => setTimeout(applyFs, 80));
+})();
+</script>
+<script id="ac-led-fs-scale-js">
+(() => {
+  const TARGET_RATIO = 0.84;
+
+  function applyFullscreenScale() {
+    const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    const scenes = document.querySelectorAll(".tree-hero-stage .tree-scene, .ac-hero-dark-box .tree-scene");
+
+    scenes.forEach((sc) => {
+      if (!isFs) {
+        sc.style.removeProperty("transform");
+        sc.style.removeProperty("transform-origin");
+        delete sc.dataset.acBaseW;
+        delete sc.dataset.acBaseH;
+        return;
+      }
+
+      // 先清掉既有 transform 量測基準，避免二次縮放疊乘
+      sc.style.setProperty("transform", "translate3d(0, 12px, 0) scale(1)", "important");
+      const rect = sc.getBoundingClientRect();
+      const baseW = Number(sc.dataset.acBaseW) || rect.width || 720;
+      const baseH = Number(sc.dataset.acBaseH) || rect.height || 560;
+      if (!sc.dataset.acBaseW && rect.width > 120 && rect.height > 120) {
+        sc.dataset.acBaseW = String(rect.width);
+        sc.dataset.acBaseH = String(rect.height);
+      }
+
+      const availW = Math.max(320, window.innerWidth - 96);
+      const availH = Math.max(320, window.innerHeight - 176);
+      const fitScale = Math.min(availW / baseW, availH / baseH) * TARGET_RATIO;
+      const clampedScale = Math.max(0.75, Math.min(1.65, fitScale));
+      const offsetY = Math.round(Math.max(12, Math.min(36, window.innerHeight * 0.02)));
+
+      sc.style.setProperty("transform-origin", "center center", "important");
+      sc.style.setProperty("transform", `translate3d(0, ${offsetY}px, 0) scale(${clampedScale.toFixed(3)})`, "important");
+    });
+  }
+
+  let timer = null;
+  const schedule = () => {
+    clearTimeout(timer);
+    timer = setTimeout(applyFullscreenScale, 90);
+  };
+
+  document.addEventListener("fullscreenchange", schedule);
+  document.addEventListener("webkitfullscreenchange", schedule);
+  window.addEventListener("resize", () => {
+    if (document.fullscreenElement || document.webkitFullscreenElement) schedule();
+  });
 })();
 </script>
 </body>
