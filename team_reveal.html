@@ -182,6 +182,58 @@
     .member-chip.is-new { border-color: #f59e0b; background: #fffbeb; }
     .card-foot { font-size: 14px; color: var(--muted); text-align: right; font-weight: 600; }
   </style>
+<style id="ac-manual-move-css">
+  .ac-move-toolbar {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: 8px;
+  }
+  .ac-move-btn {
+    border: 1px solid #1d2939;
+    background: #fff;
+    color: #1d2939;
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .ac-move-btn.is-active {
+    background: #b45309;
+    border-color: #b45309;
+    color: #fff;
+  }
+  body.ac-manual-move-on [data-team-card],
+  body.ac-manual-move-on .team-card,
+  body.ac-manual-move-on .group-card {
+    outline: 2px dashed rgba(180, 83, 9, 0.35);
+    outline-offset: 2px;
+  }
+  body.ac-manual-move-on .ac-drag-over {
+    outline: 2px solid #b45309 !important;
+    background: rgba(245, 194, 91, 0.12) !important;
+  }
+  body.ac-manual-move-on .member-card,
+  body.ac-manual-move-on .person-card,
+  body.ac-manual-move-on .name-chip,
+  body.ac-manual-move-on [draggable="true"] {
+    cursor: grab !important;
+  }
+  .ac-move-select {
+    margin-left: 6px;
+    font-size: 11px;
+    padding: 2px 4px;
+    border-radius: 6px;
+    border: 1px solid rgba(29, 41, 57, 0.25);
+    background: rgba(255, 255, 255, 0.92);
+    color: #1d2939;
+    display: none;
+  }
+  body.ac-manual-move-on .ac-move-select {
+    display: inline-block;
+  }
+</style>
 </head>
 <body>
   <canvas id="snowCanvas"></canvas>
@@ -560,5 +612,192 @@
       tickSnow();
     })();
   </script>
+<script id="ac-manual-move-js">
+(() => {
+  const STORAGE_KEY = "ac_team_reveal_manual_moves_v1";
+  let moveMode = false;
+  let draggedEl = null;
+
+  function loadMoves() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); }
+    catch { return {}; }
+  }
+  function saveMoves(map) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(map)); }
+    catch {}
+  }
+
+  function findTeamContainers() {
+    const cards = [...document.querySelectorAll("section, article, div")].filter((el) => {
+      const txt = (el.textContent || "");
+      return /TEAM\s*0?[1-6]/i.test(txt) && el.querySelectorAll("button, .member, .player, .name, [data-name]").length >= 2;
+    });
+    // 過濾掉外層大容器，只保留單組卡片
+    return cards.filter((el) => !cards.some((other) => other !== el && el.contains(other)));
+  }
+
+  function getTeamLabel(container, idx) {
+    const m = (container.textContent || "").match(/TEAM\s*0?[1-6]/i);
+    return m ? m[0].toUpperCase().replace(/\s+/, " ") : `TEAM 0${idx + 1}`;
+  }
+
+  function findMemberCards(container) {
+    const candidates = [...container.querySelectorAll("button, .member-card, .person-card, .player-card, .chip, li, div")];
+    return candidates.filter((el) => {
+      if (el === container || el.tagName === "BUTTON" && /重新分組|飛散|蓋牌|雪花|CSV|Bingo|抽籤|手動調組/i.test(el.textContent || "")) return false;
+      const t = (el.textContent || "").trim();
+      if (!t || t.length > 36 || /TEAM\s*0?[1-6]/i.test(t) || /已揭曉|點擊/.test(t)) return false;
+      const r = el.getBoundingClientRect();
+      const insideMember = el.parentElement && candidates.includes(el.parentElement);
+      return !insideMember && r.width >= 70 && r.height >= 26 && r.height <= 90;
+    });
+  }
+
+  function refreshCounts() {
+    const teams = findTeamContainers();
+    let total = 0;
+    teams.forEach((team, idx) => {
+      const count = findMemberCards(team).length;
+      total += count;
+      const badge = [...team.querySelectorAll("span, div, small")].find((el) => /^\s*\d+\s*人\s*$/.test(el.textContent || ""));
+      if (badge) badge.textContent = `${count} 人`;
+      team.dataset.acTeamKey = getTeamLabel(team, idx);
+    });
+    const h1 = document.querySelector("h1");
+    if (h1 && /\(\s*\d+\s*人\s*\)/.test(h1.textContent || "")) {
+      h1.textContent = h1.textContent.replace(/\(\s*\d+\s*人\s*\)/, `(${total} 人)`);
+    }
+  }
+
+  function moveCardToTeam(card, targetTeam, persist = true) {
+    if (!card || !targetTeam) return;
+    const listHost = targetTeam.querySelector(".members, .grid, .cards, ul") || targetTeam;
+    listHost.appendChild(card);
+    const key = (card.dataset.acName || (card.textContent || "").replace(/TEAM\s*0?[1-6].*/i, "").trim().split(/\s+/)[0]);
+    if (persist && key) {
+      const map = loadMoves();
+      map[key] = targetTeam.dataset.acTeamKey || "";
+      saveMoves(map);
+    }
+    refreshCounts();
+  }
+
+  function bindDragAndDrop() {
+    const teams = findTeamContainers();
+    const teamLabels = teams.map((t, i) => getTeamLabel(t, i));
+
+    teams.forEach((team, i) => {
+      const label = teamLabels[i];
+      team.dataset.acTeamKey = label;
+      if (!team.dataset.acDropBound) {
+        team.dataset.acDropBound = "1";
+        team.addEventListener("dragover", (e) => {
+          if (!moveMode) return;
+          e.preventDefault();
+          team.classList.add("ac-drag-over");
+        });
+        team.addEventListener("dragleave", () => team.classList.remove("ac-drag-over"));
+        team.addEventListener("drop", (e) => {
+          if (!moveMode) return;
+          e.preventDefault();
+          team.classList.remove("ac-drag-over");
+          if (draggedEl) moveCardToTeam(draggedEl, team, true);
+        });
+      }
+
+      findMemberCards(team).forEach((card) => {
+        card.setAttribute("draggable", "true");
+        if (!card.dataset.acDragBound) {
+          card.dataset.acDragBound = "1";
+          card.addEventListener("dragstart", () => {
+            if (!moveMode) return;
+            draggedEl = card;
+          });
+          card.addEventListener("dragend", () => { draggedEl = null; });
+          card.addEventListener("click", (e) => {
+            if (!moveMode) return;
+            e.preventDefault();
+            e.stopPropagation();
+          }, true);
+
+          const sel = document.createElement("select");
+          sel.className = "ac-move-select";
+          sel.title = "手動改組";
+          teamLabels.forEach((lbl) => {
+            const opt = document.createElement("option");
+            opt.value = lbl;
+            opt.textContent = lbl.replace("TEAM ", "T");
+            if (lbl === label) opt.selected = true;
+            sel.appendChild(opt);
+          });
+          sel.addEventListener("click", (e) => e.stopPropagation());
+          sel.addEventListener("change", () => {
+            const dest = teams.find((t) => t.dataset.acTeamKey === sel.value);
+            if (dest) moveCardToTeam(card, dest, true);
+          });
+          card.appendChild(sel);
+        }
+      });
+    });
+
+    // 套用先前儲存的手動調組
+    const saved = loadMoves();
+    if (Object.keys(saved).length) {
+      const allCards = teams.flatMap((t) => findMemberCards(t));
+      allCards.forEach((card) => {
+        const txt = card.textContent || "";
+        const matchedName = Object.keys(saved).find((n) => n && txt.includes(n));
+        if (matchedName) {
+          const dest = teams.find((t) => t.dataset.acTeamKey === saved[matchedName]);
+          if (dest && !dest.contains(card)) moveCardToTeam(card, dest, false);
+        }
+      });
+    }
+    refreshCounts();
+  }
+
+  function injectToggle() {
+    if (document.getElementById("acManualMoveBtn")) return;
+    const headerBar = document.querySelector("header .actions, header, .toolbar, .top-actions") || document.body;
+    const wrap = document.createElement("span");
+    wrap.className = "ac-move-toolbar";
+
+    const btn = document.createElement("button");
+    btn.id = "acManualMoveBtn";
+    btn.type = "button";
+    btn.className = "ac-move-btn";
+    btn.textContent = "手動調組：關";
+    btn.addEventListener("click", () => {
+      moveMode = !moveMode;
+      document.body.classList.toggle("ac-manual-move-on", moveMode);
+      btn.classList.toggle("is-active", moveMode);
+      btn.textContent = moveMode ? "手動調組：開" : "手動調組：關";
+      bindDragAndDrop();
+    });
+
+    const resetBtn = document.createElement("button");
+    resetBtn.type = "button";
+    resetBtn.className = "ac-move-btn";
+    resetBtn.textContent = "還原調組";
+    resetBtn.addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    });
+
+    wrap.append(btn, resetBtn);
+    headerBar.appendChild(wrap);
+  }
+
+  const boot = () => {
+    injectToggle();
+    setTimeout(bindDragAndDrop, 300);
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot, { once: true });
+  } else {
+    boot();
+  }
+})();
+</script>
 </body>
 </html>
