@@ -302,7 +302,7 @@
         { name: "洛瀅", dept: "行銷" }, { name: "Jessica", dept: "行銷" },
         { name: "紹元", dept: "設計" }, { name: "佩蓉", dept: "設計" }, { name: "湘華", dept: "設計" }, { name: "Su", dept: "設計" },
         { name: "佩淯", dept: "公服" }, { name: "岳祥", dept: "公服" }, { name: "襄陵", dept: "公服" }, { name: "煊甯", dept: "公服" }, { name: "蘇彧", dept: "公服" }, { name: "榮烜", dept: "公服" },
-        { name: "伯茉", dept: "行政" }, { name: "Emma", dept: "行政" }, { name: "雅文", dept: "行政" }, { name: "Carol", dept: "行政" }, { name: "茹邑", dept: "行政" }, { name: "Darick", dept: "行政" }, { name: "Diana", dept: "研究組", team: 6, isNew: true }, { name: "Robert", dept: "行政" },
+        { name: "伯茉", dept: "行政" }, { name: "Emma", dept: "行政" }, { name: "雅文", dept: "行政" }, { name: "Carol", dept: "行政" }, { name: "茹邑", dept: "行政" }, { name: "Darick", dept: "行政" }, { name: "Diana", dept: "研究組", team: 6, }, { name: "Robert", dept: "行政" },
         { name: "Kate", dept: "咖啡廳" }, { name: "欣柔", dept: "咖啡廳" }
       ];
 
@@ -876,6 +876,36 @@
   } else {
     boot();
   }
+})();
+</script>
+<script id="ac-diana-not-new-js">
+(() => {
+  const cleanDianaNewBadge = () => {
+    document.querySelectorAll("button, div, span, li, article, section").forEach((el) => {
+      const txt = (el.textContent || "").replace(/\s+/g, " ").trim();
+      if (!txt.includes("Diana")) return;
+      if (txt.length > 80) return;
+      // 文字節點替換
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let n;
+      while ((n = walker.nextNode())) {
+        if (n.nodeValue && n.nodeValue.includes("Diana")) {
+          n.nodeValue = n.nodeValue.replace(/研究組[・·\s]*新(?:進)?/g, "研究組").replace(/[・·]新(?:進)?/g, "");
+        }
+      }
+      // 子徽章／標籤元素
+      el.querySelectorAll("span, small, em, i, b").forEach((badge) => {
+        const bt = (badge.textContent || "").trim();
+        if (/^[・·]?新(?:進)?$/.test(bt)) badge.remove();
+      });
+    });
+  };
+  cleanDianaNewBadge();
+  const mo = new MutationObserver(() => {
+    clearTimeout(cleanDianaNewBadge._t);
+    cleanDianaNewBadge._t = setTimeout(cleanDianaNewBadge, 80);
+  });
+  mo.observe(document.body, { childList: true, subtree: true, characterData: true });
 })();
 </script>
 </body>
