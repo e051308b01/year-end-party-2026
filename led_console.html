@@ -860,6 +860,15 @@
     #ac-led-snow-canvas { display: none !important; }
   }
 </style>
+<style id="ac-led-rm-thumb-css">
+  .ac-star-preview-thumb,
+  .tree-preview-card,
+  [data-ac-hidden-thumb="1"] {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+</style>
 </head>
 <body>
 
@@ -3023,6 +3032,33 @@ const CLEAN_GROUPS={"管理組": ["翁美慧", "林羽婕", "張嘉琳"], "研�
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
+})();
+</script>
+<script id="ac-led-rm-thumb-js">
+(() => {
+  const ALLOWED_TEXT = /^(旋轉中|不定時放大|立即放大一件|關閉放大|全螢幕播放|退出全螢幕|主視覺看板|全場實果|遊戲結果紀錄表)$/;
+
+  function hideStarThumb() {
+    document.querySelectorAll(".tree-hero-stage, .ac-hero-dark-box, main, section").forEach((root) => {
+      root.querySelectorAll("a, button, div, figure, span").forEach((el) => {
+        if (el.closest(".tree-scene")) return;
+        const txt = (el.textContent || "").replace(/\s+/g, " ").trim();
+        const hasImg = Boolean(el.querySelector("img, svg, canvas"));
+        const isSmallThumb = hasImg && txt.length > 0 && txt.length <= 8 && !ALLOWED_TEXT.test(txt);
+        const isTreeCaption = txt === "主視覺" && el.offsetHeight > 0 && el.offsetHeight < 180;
+        if (isSmallThumb || isTreeCaption) {
+          const box = el.closest("a, button, figure, .preview, .thumb") || el;
+          if (!box.querySelector("button") && box.tagName !== "MAIN" && box.tagName !== "SECTION") {
+            box.setAttribute("data-ac-hidden-thumb", "1");
+            box.style.setProperty("display", "none", "important");
+          }
+        }
+      });
+    });
+  }
+
+  hideStarThumb();
+  window.addEventListener("load", () => setTimeout(hideStarThumb, 150), { once: true });
 })();
 </script>
 </body>
