@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>115年歲末感恩派對｜新進同仁與貴賓名牌</title>
+  <style>
+    :root {
+      --bg: #070d1a;
+      --card-bg: #fbf8f1;
+      --ink: #141c2b;
+      --muted: #5b687d;
+      --gold: #c99b38;
+      --vip: #8c2d2d;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: #f3f6fc;
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", sans-serif;
+      padding: 28px;
+    }
+    .toolbar {
+      max-width: 960px;
+      margin: 0 auto 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .toolbar h1 { font-size: 20px; color: #f5c25b; }
+    .btn {
+      border: 1px solid rgba(245,194,91,0.5);
+      background: #f5c25b;
+      color: #151208;
+      font-weight: 800;
+      padding: 10px 18px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .grid {
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .tag {
+      background: var(--card-bg);
+      color: var(--ink);
+      border-radius: 16px;
+      padding: 28px 24px;
+      border: 2px solid var(--gold);
+      min-height: 210px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+    .tag.vip {
+      border-color: var(--vip);
+      background: linear-gradient(160deg, #fffaf5 0%, #f7ece6 100%);
+    }
+    .role {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(201,155,56,0.16);
+      color: #7c5812;
+      align-self: flex-start;
+    }
+    .tag.vip .role {
+      background: rgba(140,45,45,0.14);
+      color: var(--vip);
+    }
+    .name {
+      font-size: 46px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-align: center;
+      margin: 12px 0;
+    }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      color: var(--muted);
+      border-top: 1px dashed rgba(20,28,43,0.18);
+      padding-top: 10px;
+    }
+    @media print {
+      body { background: #fff; padding: 10mm; }
+      .toolbar { display: none; }
+      .grid { gap: 8mm; }
+      .tag { break-inside: avoid; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <h1>115年歲末感恩派對｜新進同仁與貴賓名牌</h1>
+    <button type="button" class="btn" onclick="window.print()">列印 / 存成 PDF</button>
+  </div>
+  <div class="grid" id="tagsGrid"></div>
+
+  <script>
+    const TAGS = [
+      { name: "何老大", role: "今日參與貴賓", dept: "VIP 貴賓", team: "SPECIAL", vip: true },
+      { name: "懿玟", role: "新進同仁", dept: "商品・新", team: "TEAM 02", vip: false },
+      { name: "芝婷", role: "新進同仁", dept: "教推・新", team: "TEAM 03", vip: false },
+      { name: "韋蓁", role: "新進同仁", dept: "教推・新", team: "TEAM 04", vip: false }
+    ];
+    const grid = document.getElementById("tagsGrid");
+    grid.innerHTML = TAGS.map(t => `
+      <article class="tag ${t.vip ? "vip" : ""}">
+        <span class="role">${t.role}</span>
+        <div class="name">${t.name}</div>
+        <div class="meta"><span>${t.dept}</span><span>${t.team}</span></div>
+      </article>
+    `).join("");
+  </script>
+</body>
+</html>
