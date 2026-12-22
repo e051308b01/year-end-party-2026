@@ -1064,6 +1064,48 @@
     max-height: calc(100vh - 96px) !important;
   }
 </style>
+<style id="ac-led-dark-flat-css">
+  html, body, main, section, header, footer,
+  .app-wrap, .main-wrap, .container, .page-wrap,
+  .topbar, .led-topbar, .console-header {
+    background: #070d1a !important;
+    background-color: #070d1a !important;
+    color: #f3f6fc !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+    box-shadow: none !important;
+  }
+
+  .tree-hero-stage,
+  .ac-hero-dark-box,
+  :fullscreen .tree-hero-stage,
+  :fullscreen .ac-hero-dark-box,
+  :-webkit-full-screen .tree-hero-stage,
+  :-webkit-full-screen .ac-hero-dark-box {
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    outline: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    clip-path: none !important;
+    -webkit-clip-path: none !important;
+    padding-top: clamp(44px, 7vh, 96px) !important;
+    padding-bottom: 36px !important;
+  }
+
+  .tree-hero-stage::before,
+  .tree-hero-stage::after,
+  .ac-hero-dark-box::before,
+  .ac-hero-dark-box::after {
+    display: none !important;
+    content: none !important;
+  }
+
+  .tree-hero-stage .tree-scene,
+  .ac-hero-dark-box .tree-scene {
+    margin-top: clamp(24px, 4.5vh, 64px) !important;
+  }
+</style>
 </head>
 <body>
 
@@ -5880,6 +5922,46 @@ function runComputerDraw() {
   document.addEventListener("webkitfullscreenchange", run);
   window.addEventListener("resize", () => {
     if (document.fullscreenElement || document.webkitFullscreenElement) fitFullscreenOnce();
+  });
+})();
+</script>
+<script id="ac-led-dark-flat-js">
+(() => {
+  const DARK_BG = "#070d1a";
+  function applyDarkFlat() {
+    document.documentElement.style.setProperty("background", DARK_BG, "important");
+    document.body.style.setProperty("background", DARK_BG, "important");
+
+    document.querySelectorAll(".tree-hero-stage, .ac-hero-dark-box").forEach((hero) => {
+      hero.style.setProperty("background", "transparent", "important");
+      hero.style.setProperty("border", "none", "important");
+      hero.style.setProperty("border-radius", "0", "important");
+      hero.style.setProperty("box-shadow", "none", "important");
+
+      const sec = hero.closest("section");
+      if (sec) {
+        sec.style.setProperty("background", DARK_BG, "important");
+        sec.style.setProperty("border", "none", "important");
+        sec.style.setProperty("box-shadow", "none", "important");
+      }
+
+      const scene = hero.querySelector(".tree-scene");
+      if (scene) {
+        const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        scene.style.setProperty("margin-top", isFs ? "56px" : "36px", "important");
+      }
+    });
+  }
+
+  applyDarkFlat();
+  window.addEventListener("load", () => setTimeout(applyDarkFlat, 200));
+  document.addEventListener("fullscreenchange", () => setTimeout(applyDarkFlat, 80));
+  document.addEventListener("webkitfullscreenchange", () => setTimeout(applyDarkFlat, 80));
+  new MutationObserver(() => requestAnimationFrame(applyDarkFlat)).observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["style", "class"]
   });
 })();
 </script>
