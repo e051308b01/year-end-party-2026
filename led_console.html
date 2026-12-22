@@ -5928,7 +5928,10 @@ function runComputerDraw() {
 <script id="ac-led-dark-flat-js">
 (() => {
   const DARK_BG = "#070d1a";
+  let scheduled = false;
+
   function applyDarkFlat() {
+    scheduled = false;
     document.documentElement.style.setProperty("background", DARK_BG, "important");
     document.body.style.setProperty("background", DARK_BG, "important");
 
@@ -5953,16 +5956,21 @@ function runComputerDraw() {
     });
   }
 
-  applyDarkFlat();
-  window.addEventListener("load", () => setTimeout(applyDarkFlat, 200));
-  document.addEventListener("fullscreenchange", () => setTimeout(applyDarkFlat, 80));
-  document.addEventListener("webkitfullscreenchange", () => setTimeout(applyDarkFlat, 80));
-  new MutationObserver(() => requestAnimationFrame(applyDarkFlat)).observe(document.body, {
-    childList: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ["style", "class"]
-  });
+  const schedule = () => {
+    if (scheduled) return;
+    scheduled = true;
+    setTimeout(applyDarkFlat, 120);
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", applyDarkFlat, { once: true });
+  } else {
+    applyDarkFlat();
+  }
+  window.addEventListener("load", schedule, { once: true });
+  document.addEventListener("fullscreenchange", schedule);
+  document.addEventListener("webkitfullscreenchange", schedule);
+  window.addEventListener("resize", schedule);
 })();
 </script>
 </body>
