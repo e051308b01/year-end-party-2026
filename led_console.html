@@ -1210,6 +1210,37 @@
     transform-origin: center center !important;
   }
 </style>
+<style id="ac-led-fs-v11-css">
+  :fullscreen .tree-hero-stage,
+  :fullscreen .ac-hero-dark-box,
+  :-webkit-full-screen .tree-hero-stage,
+  :-webkit-full-screen .ac-hero-dark-box {
+    width: 100vw !important;
+    height: 100vh !important;
+    padding: 156px 24px 72px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: radial-gradient(ellipse at 50% 60%, #152b52 0%, #070d1a 78%) !important;
+  }
+
+  :fullscreen .tree-scene,
+  :fullscreen .ac-hero-dark-box .tree-scene,
+  :-webkit-full-screen .tree-scene,
+  :-webkit-full-screen .ac-hero-dark-box .tree-scene {
+    top: auto !important;
+    margin: 0 auto !important;
+    transform: translate3d(0, 96px, 0) scale(0.80) !important;
+    transform-origin: center center !important;
+  }
+
+  :fullscreen .tree-card,
+  :fullscreen .art-card,
+  :-webkit-full-screen .tree-card,
+  :-webkit-full-screen .art-card {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35) !important;
+  }
+</style>
 </head>
 <body>
 
@@ -6141,6 +6172,26 @@ function runComputerDraw() {
   }
   document.addEventListener("fullscreenchange", () => setTimeout(syncFsDown, 80));
   document.addEventListener("webkitfullscreenchange", () => setTimeout(syncFsDown, 80));
+})();
+</script>
+<script id="ac-led-fs-v11-js">
+(() => {
+  function syncFsV11() {
+    const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    document.querySelectorAll(".tree-hero-stage .tree-scene, .ac-hero-dark-box .tree-scene").forEach((sc) => {
+      if (isFs) {
+        sc.style.setProperty("top", "auto", "important");
+        sc.style.setProperty("transform", "translate3d(0, 96px, 0) scale(0.80)", "important");
+        sc.style.setProperty("transform-origin", "center center", "important");
+      } else {
+        sc.style.removeProperty("top");
+        sc.style.removeProperty("transform");
+        sc.style.removeProperty("transform-origin");
+      }
+    });
+  }
+  document.addEventListener("fullscreenchange", () => setTimeout(syncFsV11, 100));
+  document.addEventListener("webkitfullscreenchange", () => setTimeout(syncFsV11, 100));
 })();
 </script>
 </body>
